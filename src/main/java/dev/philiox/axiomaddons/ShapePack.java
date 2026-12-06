@@ -36,7 +36,8 @@ final class ShapePack {
         new GreekColumn(), new Vase(), new Bell(),
         new Mushroom(), new Cloud(), new Rock(), new Planet(), new Pumpkin(),
         new Gem(), new Gear(), new Cross(), new Arrow(), new Lightning(), new TorusKnot(), new Dna(), new Shark(),
-        new SantaHat(), new WitchHat()), Stream.concat(FunShapes.all().stream(), ThemedShapes.all().stream())).toList();
+        new SantaHat(), new WitchHat()), Stream.of(FunShapes.all(), ThemedShapes.all(), SweetShapes.all())
+        .flatMap(List::stream)).toList();
 
     // ---- Shared helpers ----
 

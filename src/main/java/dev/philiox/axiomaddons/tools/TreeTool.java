@@ -42,8 +42,7 @@ public class TreeTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's rock tool icon
-        return (char) 59654;
+        return AddonIcons.TREE;
     }
 
     @Override

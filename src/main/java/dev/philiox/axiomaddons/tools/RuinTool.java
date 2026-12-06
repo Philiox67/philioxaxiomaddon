@@ -71,8 +71,7 @@ public class RuinTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's shatter tool icon
-        return (char) 59665;
+        return AddonIcons.RUIN;
     }
 
     @Override

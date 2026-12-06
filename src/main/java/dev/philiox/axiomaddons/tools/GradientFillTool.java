@@ -31,6 +31,19 @@ public class GradientFillTool extends AddonTool {
     private static final int DIRECTION_RADIAL = 3;
     private static final String[] DIRECTION_KEYS = {"up", "x", "z", "radial"};
 
+    private static final int STYLE_LINEAR = 0;
+    private static final int STYLE_SMOOTH = 1;
+    private static final int STYLE_EASE_IN = 2;
+    private static final int STYLE_EASE_OUT = 3;
+    private static final int STYLE_STEPS = 4;
+    private static final int STYLE_MIRROR = 5;
+    private static final int STYLE_WAVE = 6;
+    private static final int STYLE_REPEAT = 7;
+    private static final int STYLE_NOISE = 8;
+    private static final int STYLE_PIXEL = 9;
+    private static final String[] STYLE_KEYS = {"linear", "smooth", "ease_in", "ease_out", "steps", "mirror", "wave", "repeat", "noise", "pixel"};
+    private static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
+
     private static final int STEPS = 256;
     private static final long MAX_VOLUME = 4_000_000L;
     // Many candidates, because the filters can drop a lot of them
@@ -39,6 +52,8 @@ public class GradientFillTool extends AddonTool {
     private BlockState blockA = Blocks.WHITE_CONCRETE.defaultBlockState();
     private BlockState blockB = Blocks.BLACK_CONCRETE.defaultBlockState();
     private final int[] direction = {DIRECTION_UP};
+    private final int[] style = {STYLE_LINEAR};
+    private final int[] repeats = {4};
     private boolean reverse = false;
     private final float[] dither = {0.25f};
     private boolean onlyExisting = true;
@@ -61,8 +76,7 @@ public class GradientFillTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's gradient painter icon
-        return (char) 59674;
+        return AddonIcons.GRADIENT;
     }
 
     @Override
@@ -169,12 +183,71 @@ public class GradientFillTool extends AddonTool {
                     if (this.reverse) {
                         t = 1 - t;
                     }
-                    t += (random.nextDouble() - 0.5) * ditherAmount;
+                    t = this.applyStyle(Math.clamp(t, 0, 1), x, y, z);
+                    // Pixel style dithers itself with a fixed pattern
+                    if (this.style[0] != STYLE_PIXEL) {
+                        t += (random.nextDouble() - 0.5) * ditherAmount;
+                    }
                     int index = (int) Math.round(Math.clamp(t, 0, 1) * (STEPS - 1));
                     this.preview.addBlock(x, y, z, ramp[index]);
                 }
             }
         }
+    }
+
+    /** Reshapes the 0..1 position along the gradient according to the chosen style. */
+    private double applyStyle(double t, int x, int y, int z) {
+        int n = Math.max(2, this.repeats[0]);
+        return switch (this.style[0]) {
+            case STYLE_SMOOTH -> t * t * (3 - 2 * t);
+            case STYLE_EASE_IN -> t * t;
+            case STYLE_EASE_OUT -> 1 - (1 - t) * (1 - t);
+            case STYLE_STEPS -> Math.min(Math.floor(t * n), n - 1) / (n - 1);
+            case STYLE_MIRROR -> 1 - Math.abs(2 * t - 1);
+            case STYLE_WAVE -> 0.5 - 0.5 * Math.cos(2 * Math.PI * (n / 2.0) * t);
+            case STYLE_REPEAT -> t >= 1 ? 1 : (t * n) % 1.0;
+            case STYLE_NOISE -> t + (valueNoise(x / 6.0, y / 6.0, z / 6.0) * 0.7
+                + valueNoise(x / 2.5 + 100, y / 2.5, z / 2.5) * 0.3 - 0.5) * 0.6;
+            case STYLE_PIXEL -> {
+                double scaled = t * (n - 1);
+                double base = Math.floor(scaled);
+                double threshold = (BAYER[Math.floorMod(x + y, 4)][Math.floorMod(z - y, 4)] + 0.5) / 16.0;
+                yield Math.min(base + (scaled - base > threshold ? 1 : 0), n - 1) / (n - 1);
+            }
+            default -> t;
+        };
+    }
+
+    /** Smooth 3D value noise in 0..1, deterministic so the preview does not flicker. */
+    private static double valueNoise(double x, double y, double z) {
+        int x0 = (int) Math.floor(x), y0 = (int) Math.floor(y), z0 = (int) Math.floor(z);
+        double fx = smooth(x - x0), fy = smooth(y - y0), fz = smooth(z - z0);
+        double result = 0;
+        for (int dx = 0; dx <= 1; dx++) {
+            for (int dy = 0; dy <= 1; dy++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    double weight = (dx == 0 ? 1 - fx : fx) * (dy == 0 ? 1 - fy : fy) * (dz == 0 ? 1 - fz : fz);
+                    result += weight * hash(x0 + dx, y0 + dy, z0 + dz);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static double smooth(double t) {
+        return t * t * (3 - 2 * t);
+    }
+
+    private static double hash(int x, int y, int z) {
+        long h = x * 73856093L ^ y * 19349663L ^ z * 83492791L;
+        h = (h ^ (h >>> 13)) * 0x5bd1e995L;
+        h ^= h >>> 15;
+        return (h & 0xFFFF) / 65535.0;
+    }
+
+    private boolean styleUsesRepeats() {
+        int s = this.style[0];
+        return s == STYLE_STEPS || s == STYLE_WAVE || s == STYLE_REPEAT || s == STYLE_PIXEL;
     }
 
     private static double fraction(int value, int min, int max) {
@@ -211,6 +284,11 @@ public class GradientFillTool extends AddonTool {
         }
 
         boolean changed = TreeTool.combo("gradient.direction", this.direction, DIRECTION_KEYS, "gradient.direction.");
+        changed |= TreeTool.combo("gradient.style", this.style, STYLE_KEYS, "gradient.style.");
+        if (this.styleUsesRepeats()) {
+            changed |= ImGui.sliderInt(t(this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL
+                ? "gradient.levels" : "gradient.repeats"), this.repeats, 2, 16);
+        }
         if (ImGui.checkbox(t("gradient.reverse"), this.reverse)) {
             this.reverse = !this.reverse;
             changed = true;
@@ -247,6 +325,8 @@ public class GradientFillTool extends AddonTool {
     @Override
     public void writeSettings(CompoundTag tag) {
         tag.putInt("Direction", this.direction[0]);
+        tag.putInt("Style", this.style[0]);
+        tag.putInt("Repeats", this.repeats[0]);
         tag.putBoolean("Reverse", this.reverse);
         tag.putFloat("Dither", this.dither[0]);
         tag.putBoolean("OnlyExisting", this.onlyExisting);
@@ -256,6 +336,8 @@ public class GradientFillTool extends AddonTool {
     @Override
     public void loadSettings(CompoundTag tag) {
         this.direction[0] = Math.clamp(tag.getIntOr("Direction", DIRECTION_UP), 0, DIRECTION_KEYS.length - 1);
+        this.style[0] = Math.clamp(tag.getIntOr("Style", STYLE_LINEAR), 0, STYLE_KEYS.length - 1);
+        this.repeats[0] = Math.clamp(tag.getIntOr("Repeats", 4), 2, 16);
         this.reverse = tag.getBooleanOr("Reverse", false);
         this.dither[0] = tag.getFloatOr("Dither", 0.25f);
         this.onlyExisting = tag.getBooleanOr("OnlyExisting", true);

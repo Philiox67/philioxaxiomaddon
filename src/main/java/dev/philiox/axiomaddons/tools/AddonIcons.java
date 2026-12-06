@@ -1,0 +1,229 @@
+package dev.philiox.axiomaddons.tools;
+
+import imgui.moulberry92.ImDrawList;
+import imgui.moulberry92.ImGui;
+import imgui.moulberry92.flag.ImGuiCol;
+
+/**
+ * Own vector icons for the addon tools in Axiom's tool bar.
+ *
+ * A tool returns one of the marker chars below as iconChar. They sit in the private use area, so Axiom's icon
+ * font has no glyph for them. ToolsWindowMixin swaps the button label for an invisible one and calls
+ * {@link #draw} with the button rectangle, which draws the icon with ImGui shapes in the text colour.
+ */
+public final class AddonIcons {
+
+    private static final char BASE = '';
+
+    public static final char TREE = BASE;
+    public static final char BRIDGE = BASE + 1;
+    public static final char SHIP = BASE + 2;
+    public static final char WAVE = BASE + 3;
+    public static final char OCEAN_PAINTER = BASE + 4;
+    public static final char WEATHERING = BASE + 5;
+    public static final char RUIN = BASE + 6;
+    public static final char GRADIENT = BASE + 7;
+    public static final char PALETTE = BASE + 8;
+    public static final char BLOCK_DISPLAY = BASE + 9;
+    private static final char LAST = BLOCK_DISPLAY;
+
+    private static ImDrawList list;
+    private static float originX;
+    private static float originY;
+    private static float size;
+    private static int colour;
+    private static float stroke;
+
+    private AddonIcons() {
+    }
+
+    public static boolean isIcon(String label) {
+        return label != null && label.length() == 1 && label.charAt(0) >= BASE && label.charAt(0) <= LAST;
+    }
+
+    /** Draws the icon of the marker char centred in the given rectangle. */
+    public static void draw(char icon, float minX, float minY, float maxX, float maxY) {
+        float width = maxX - minX;
+        float height = maxY - minY;
+        size = Math.min(width, height) * 0.58f;
+        originX = minX + (width - size) / 2;
+        originY = minY + (height - size) / 2;
+        list = ImGui.getWindowDrawList();
+        colour = ImGui.getColorU32(ImGuiCol.Text);
+        stroke = Math.max(1.5f, size * 0.085f);
+
+        switch (icon) {
+            case TREE -> tree();
+            case BRIDGE -> bridge();
+            case SHIP -> ship();
+            case WAVE -> wave();
+            case OCEAN_PAINTER -> oceanPainter();
+            case WEATHERING -> weathering();
+            case RUIN -> ruin();
+            case GRADIENT -> gradient();
+            case PALETTE -> palette();
+            case BLOCK_DISPLAY -> blockDisplay();
+            default -> {
+            }
+        }
+        list = null;
+    }
+
+    // ---- Icons, drawn in a 0..1 square ----
+
+    private static void tree() {
+        rectFilled(0.43f, 0.58f, 0.57f, 0.98f);
+        circleFilled(0.5f, 0.36f, 0.27f);
+        circleFilled(0.28f, 0.52f, 0.18f);
+        circleFilled(0.72f, 0.52f, 0.18f);
+    }
+
+    private static void bridge() {
+        line(0.0f, 0.42f, 1.0f, 0.42f);
+        line(0.05f, 0.42f, 0.05f, 0.98f);
+        line(0.95f, 0.42f, 0.95f, 0.98f);
+        // Arch under the deck
+        float previousX = 0.08f;
+        float previousY = 0.98f;
+        for (int i = 1; i <= 16; i++) {
+            double angle = Math.PI - Math.PI * i / 16;
+            float x = (float) (0.5 + Math.cos(angle) * 0.42);
+            float y = (float) (0.98 - Math.sin(angle) * 0.42);
+            line(previousX, previousY, x, y);
+            previousX = x;
+            previousY = y;
+        }
+        line(0.3f, 0.42f, 0.3f, 0.62f);
+        line(0.5f, 0.42f, 0.5f, 0.56f);
+        line(0.7f, 0.42f, 0.7f, 0.62f);
+    }
+
+    private static void ship() {
+        quadFilled(0.02f, 0.66f, 0.98f, 0.66f, 0.8f, 0.9f, 0.2f, 0.9f);
+        line(0.5f, 0.06f, 0.5f, 0.66f);
+        triangleFilled(0.55f, 0.1f, 0.55f, 0.58f, 0.88f, 0.58f);
+        triangleFilled(0.45f, 0.22f, 0.45f, 0.58f, 0.18f, 0.58f);
+    }
+
+    private static void wave() {
+        for (float baseY : new float[] {0.22f, 0.5f, 0.78f}) {
+            sine(baseY, 0.09f, 2);
+        }
+    }
+
+    private static void oceanPainter() {
+        triangleFilled(0.5f, 0.0f, 0.24f, 0.5f, 0.76f, 0.5f);
+        circleFilled(0.5f, 0.58f, 0.27f);
+        sine(0.96f, 0.04f, 3);
+    }
+
+    private static void weathering() {
+        rect(0.1f, 0.1f, 0.9f, 0.9f);
+        polyline(0.52f, 0.1f, 0.42f, 0.34f, 0.58f, 0.5f, 0.44f, 0.7f, 0.54f, 0.9f);
+        line(0.58f, 0.5f, 0.8f, 0.58f);
+        circleFilled(0.24f, 0.76f, 0.07f);
+        circleFilled(0.34f, 0.82f, 0.05f);
+        circleFilled(0.2f, 0.62f, 0.045f);
+    }
+
+    private static void ruin() {
+        float block = 0.28f;
+        float[][] blocks = {{0.04f, 0.7f}, {0.36f, 0.7f}, {0.68f, 0.7f}, {0.04f, 0.38f}, {0.36f, 0.38f}, {0.04f, 0.06f}};
+        for (float[] b : blocks) {
+            rectFilled(b[0], b[1], b[0] + block, b[1] + block);
+        }
+        // Loose stone that fell down
+        quadFilled(0.72f, 0.52f, 0.9f, 0.46f, 0.96f, 0.62f, 0.78f, 0.67f);
+    }
+
+    private static void gradient() {
+        float left = 0.04f;
+        float width = 0.92f / 5;
+        for (int i = 0; i < 5; i++) {
+            int faded = ImGui.getColorU32(ImGuiCol.Text, 1.0f - i * 0.2f);
+            list.addRectFilled(x(left + i * width), y(0.08f), x(left + (i + 1) * width), y(0.92f), faded);
+        }
+        rect(0.04f, 0.08f, 0.96f, 0.92f);
+    }
+
+    private static void palette() {
+        circle(0.5f, 0.5f, 0.44f);
+        float alpha = ImGui.getStyle().getAlpha();
+        dot(0.32f, 0.34f, 0.92f, 0.3f, 0.3f, alpha);
+        dot(0.58f, 0.26f, 0.98f, 0.82f, 0.25f, alpha);
+        dot(0.74f, 0.48f, 0.35f, 0.82f, 0.4f, alpha);
+        dot(0.28f, 0.6f, 0.35f, 0.6f, 0.98f, alpha);
+        circleFilled(0.6f, 0.72f, 0.09f);
+    }
+
+    private static void blockDisplay() {
+        polyline(0.5f, 0.06f, 0.92f, 0.28f, 0.5f, 0.5f, 0.08f, 0.28f, 0.5f, 0.06f);
+        line(0.08f, 0.28f, 0.08f, 0.72f);
+        line(0.92f, 0.28f, 0.92f, 0.72f);
+        line(0.5f, 0.5f, 0.5f, 0.94f);
+        polyline(0.08f, 0.72f, 0.5f, 0.94f, 0.92f, 0.72f);
+        quadFilled(0.5f, 0.5f, 0.92f, 0.28f, 0.92f, 0.72f, 0.5f, 0.94f);
+    }
+
+    // ---- Drawing helpers ----
+
+    private static float x(float value) {
+        return originX + value * size;
+    }
+
+    private static float y(float value) {
+        return originY + value * size;
+    }
+
+    private static void line(float x1, float y1, float x2, float y2) {
+        list.addLine(x(x1), y(y1), x(x2), y(y2), colour, stroke);
+    }
+
+    private static void polyline(float... points) {
+        for (int i = 0; i + 3 < points.length; i += 2) {
+            line(points[i], points[i + 1], points[i + 2], points[i + 3]);
+        }
+    }
+
+    private static void sine(float baseY, float amplitude, int periods) {
+        int steps = 24;
+        float previousX = 0;
+        float previousY = baseY;
+        for (int i = 1; i <= steps; i++) {
+            float t = i / (float) steps;
+            float value = (float) (baseY - Math.sin(t * periods * 2 * Math.PI) * amplitude);
+            line(previousX, previousY, t, value);
+            previousX = t;
+            previousY = value;
+        }
+    }
+
+    private static void rect(float x1, float y1, float x2, float y2) {
+        list.addRect(x(x1), y(y1), x(x2), y(y2), colour, 0, 0, stroke);
+    }
+
+    private static void rectFilled(float x1, float y1, float x2, float y2) {
+        list.addRectFilled(x(x1), y(y1), x(x2), y(y2), colour);
+    }
+
+    private static void circle(float cx, float cy, float radius) {
+        list.addCircle(x(cx), y(cy), radius * size, colour, 0, stroke);
+    }
+
+    private static void circleFilled(float cx, float cy, float radius) {
+        list.addCircleFilled(x(cx), y(cy), radius * size, colour);
+    }
+
+    private static void dot(float cx, float cy, float r, float g, float b, float alpha) {
+        list.addCircleFilled(x(cx), y(cy), 0.1f * size, ImGui.getColorU32(r, g, b, alpha));
+    }
+
+    private static void triangleFilled(float x1, float y1, float x2, float y2, float x3, float y3) {
+        list.addTriangleFilled(x(x1), y(y1), x(x2), y(y2), x(x3), y(y3), colour);
+    }
+
+    private static void quadFilled(float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4) {
+        list.addQuadFilled(x(x1), y(y1), x(x2), y(y2), x(x3), y(y3), x(x4), y(y4), colour);
+    }
+
+}

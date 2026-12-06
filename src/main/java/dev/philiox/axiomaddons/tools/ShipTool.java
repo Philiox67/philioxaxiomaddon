@@ -65,8 +65,7 @@ public class ShipTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's modelling tool icon
-        return (char) 59688;
+        return AddonIcons.SHIP;
     }
 
     @Override

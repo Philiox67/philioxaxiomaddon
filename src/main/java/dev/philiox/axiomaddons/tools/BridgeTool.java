@@ -67,8 +67,7 @@ public class BridgeTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's path tool icon
-        return (char) 59648;
+        return AddonIcons.BRIDGE;
     }
 
     @Override

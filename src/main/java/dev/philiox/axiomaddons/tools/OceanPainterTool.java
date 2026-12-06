@@ -70,8 +70,7 @@ public class OceanPainterTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's noise painter icon
-        return (char) 59663;
+        return AddonIcons.OCEAN_PAINTER;
     }
 
     @Override

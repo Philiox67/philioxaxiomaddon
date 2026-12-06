@@ -71,8 +71,7 @@ public class WaveTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's elevation tool icon
-        return (char) 59671;
+        return AddonIcons.WAVE;
     }
 
     @Override

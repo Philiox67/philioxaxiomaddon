@@ -69,8 +69,7 @@ public class BlockDisplayTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's stamp tool icon
-        return (char) 59675;
+        return AddonIcons.BLOCK_DISPLAY;
     }
 
     @Override

@@ -11,7 +11,8 @@
     "EditorUIAccessor",
     "ShapeToolMixin",
     "StyleManagerMixin",
-    "ToolManagerMixin"
+    "ToolManagerMixin",
+    "ToolsWindowMixin"
   ],
   "injectors": {
     "defaultRequire": 1

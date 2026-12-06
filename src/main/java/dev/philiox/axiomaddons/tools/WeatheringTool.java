@@ -97,8 +97,7 @@ public class WeatheringTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's roughen tool icon
-        return (char) 59670;
+        return AddonIcons.WEATHERING;
     }
 
     @Override

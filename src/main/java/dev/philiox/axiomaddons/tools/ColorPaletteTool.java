@@ -55,8 +55,7 @@ public class ColorPaletteTool extends AddonTool {
 
     @Override
     public char iconChar() {
-        // Axiom's painter tool icon
-        return (char) 59664;
+        return AddonIcons.PALETTE;
     }
 
     @Override
