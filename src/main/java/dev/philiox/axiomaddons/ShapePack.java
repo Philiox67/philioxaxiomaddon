@@ -32,12 +32,23 @@ final class ShapePack {
     private ShapePack() {
     }
 
-    static final List<PackShape> SHAPES = Stream.concat(Stream.of(
+    static final List<PackShape> OWN_SHAPES = List.of(
         new GreekColumn(), new Vase(), new Bell(),
         new Mushroom(), new Cloud(), new Rock(), new Planet(), new Pumpkin(),
         new Gem(), new Gear(), new Cross(), new Arrow(), new Lightning(), new TorusKnot(), new Dna(), new Shark(),
-        new SantaHat(), new WitchHat()), Stream.of(FunShapes.all(), ThemedShapes.all(), SweetShapes.all())
-        .flatMap(List::stream)).toList();
+        new SantaHat(), new WitchHat());
+
+    static final List<PackShape> SHAPES = Stream.of(OWN_SHAPES, FunShapes.all(), ThemedShapes.all(), SweetShapes.all(),
+        WorldShapes.all()).flatMap(List::stream).toList();
+
+    /** Shape picker category of every entry of {@link #SHAPES}. */
+    static final List<String> CATEGORIES = Stream.of(
+        OWN_SHAPES.stream().map(shape -> "objects"),
+        FunShapes.all().stream().map(shape -> "fun"),
+        ThemedShapes.all().stream().map(shape -> "themed"),
+        SweetShapes.all().stream().map(shape -> "sweets"),
+        WorldShapes.all().stream().map(shape -> WorldShapes.category(shape.key()))
+    ).flatMap(s -> s).toList();
 
     // ---- Shared helpers ----
 

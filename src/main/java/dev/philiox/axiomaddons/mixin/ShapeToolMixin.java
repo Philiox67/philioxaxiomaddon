@@ -1,11 +1,13 @@
 package dev.philiox.axiomaddons.mixin;
 
+import com.moulberry.axiom.editor.ImGuiHelper;
 import com.moulberry.axiom.gizmo.Gizmo;
 import com.moulberry.axiom.render.regions.ChunkedBlockRegion;
 import com.moulberry.axiom.tools.Tool;
 import com.moulberry.axiom.tools.shape.ShapeTool;
 import dev.philiox.axiomaddons.ExtraShapes;
 import dev.philiox.axiomaddons.PhilioxConfig;
+import dev.philiox.axiomaddons.ShapePicker;
 import dev.philiox.axiomaddons.ShapeSmoothing;
 import imgui.moulberry92.ImGui;
 import it.unimi.dsi.fastutil.longs.Long2IntMap;
@@ -21,10 +23,11 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Hooks the extra shapes (Star, Egg, Boat, Roof, Arch) into Axiom's Shape Tool.
+ * Hooks the extra shapes and the shape picker window into Axiom's Shape Tool.
  *
  * Axiom switches over shapeSolid[0] in displayImguiOptions, renderShapeBounds and recalculate and throws
  * for unknown indices. The first two only need sphere like behaviour (diameter XYZ, bounding box), so the
@@ -99,14 +102,23 @@ public abstract class ShapeToolMixin {
 
     // ---- UI ----
 
-    // ordinal 0 is the category combo, ordinal 1 the solid shape combo
-    @ModifyArg(method = "displayImguiOptions", at = @At(value = "INVOKE", target = COMBO, ordinal = 1), index = 2)
-    private String[] philiox$addShapeNames(String[] names) {
-        return ExtraShapes.appendShapeNames(names);
+    /**
+     * ordinal 0 is the category combo, ordinal 1 the solid shape combo. The solid shape combo becomes the shape
+     * picker window with icons; if Axiom's shape list changed we leave its combo alone.
+     */
+    @Redirect(method = "displayImguiOptions", at = @At(value = "INVOKE", target = COMBO, ordinal = 1))
+    private boolean philiox$shapePicker(String label, int[] value, String[] names) {
+        String[] extended = ExtraShapes.appendShapeNames(names);
+        if (extended == names) {
+            return ImGuiHelper.combo(label, value, names);
+        }
+        boolean changed = ShapePicker.draw(value, extended);
+        this.philiox$displayShapeOptions();
+        return changed;
     }
 
-    @Inject(method = "displayImguiOptions", at = @At(value = "INVOKE", target = COMBO, ordinal = 1, shift = At.Shift.AFTER))
-    private void philiox$displayShapeOptions(CallbackInfo ci) {
+    @Unique
+    private void philiox$displayShapeOptions() {
         int previousShape = this.philiox$lastShownShape;
         this.philiox$lastShownShape = this.shapeSolid[0];
 

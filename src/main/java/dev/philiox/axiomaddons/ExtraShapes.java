@@ -354,6 +354,24 @@ public final class ExtraShapes {
         return ShapeSmoothing.forMask(mask, variants);
     }
 
+    /** Number of solid shapes including Axiom's own, for the shape picker. */
+    static int totalShapeCount() {
+        return AXIOM_SOLID_SHAPE_COUNT + EXTRA_SHAPE_COUNT;
+    }
+
+    static int axiomShapeCount() {
+        return AXIOM_SOLID_SHAPE_COUNT;
+    }
+
+    /** The definition of an addon shape at its default size, used to draw its picker icon. */
+    static @Nullable ShapeDefinition previewDefinition(int shape, float[] size) {
+        try {
+            return createDefinition(shape, size[0], size[1], size[2]);
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     private static @Nullable ShapeDefinition createDefinition(int shape, float sizeX, float sizeY, float sizeZ) {
         return switch (shape) {
             case STAR -> ShapeDefinition.simple(createStarTest());
