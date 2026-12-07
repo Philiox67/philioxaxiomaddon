@@ -27,6 +27,7 @@ public final class AddonTools {
         ToolManager.addTool(new GradientFillTool());
         ToolManager.addTool(new ColorPaletteTool());
         ToolManager.addTool(new BlockDisplayTool());
+        ToolManager.addTool(new WeatherTool());
     }
 
 }

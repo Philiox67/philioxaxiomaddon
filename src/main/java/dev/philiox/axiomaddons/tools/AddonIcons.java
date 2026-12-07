@@ -25,7 +25,8 @@ public final class AddonIcons {
     public static final char GRADIENT = BASE + 7;
     public static final char PALETTE = BASE + 8;
     public static final char BLOCK_DISPLAY = BASE + 9;
-    private static final char LAST = BLOCK_DISPLAY;
+    public static final char WEATHER = BASE + 10;
+    private static final char LAST = WEATHER;
 
     private static ImDrawList list;
     private static float originX;
@@ -63,6 +64,7 @@ public final class AddonIcons {
             case GRADIENT -> gradient();
             case PALETTE -> palette();
             case BLOCK_DISPLAY -> blockDisplay();
+            case WEATHER -> weather();
             default -> {
             }
         }
@@ -163,6 +165,17 @@ public final class AddonIcons {
         line(0.5f, 0.5f, 0.5f, 0.94f);
         polyline(0.08f, 0.72f, 0.5f, 0.94f, 0.92f, 0.72f);
         quadFilled(0.5f, 0.5f, 0.92f, 0.28f, 0.92f, 0.72f, 0.5f, 0.94f);
+    }
+
+    private static void weather() {
+        // Cloud with a snow cap, rain streaks below
+        circleFilled(0.34f, 0.34f, 0.18f);
+        circleFilled(0.58f, 0.26f, 0.22f);
+        circleFilled(0.78f, 0.38f, 0.15f);
+        rectFilled(0.2f, 0.36f, 0.86f, 0.52f);
+        line(0.28f, 0.64f, 0.24f, 0.8f);
+        line(0.5f, 0.62f, 0.46f, 0.96f);
+        line(0.72f, 0.64f, 0.68f, 0.84f);
     }
 
     // ---- Drawing helpers ----
