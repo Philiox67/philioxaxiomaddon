@@ -28,13 +28,13 @@ import java.util.Map;
 public final class ShapePicker {
 
     private static final String POPUP = "philiox_shape_picker";
-    private static final String[] CATEGORIES = {"all", "axiom", "basic", "objects", "fun", "holidays", "themed",
+    private static final String[] CATEGORIES = {"all", "axiom", "basic", "rocks", "objects", "fun", "holidays", "themed",
         "sweets", "ocean", "medieval", "space", "nature"};
     private static final Map<String, String> CATEGORY_OVERRIDES = Map.ofEntries(
         Map.entry("santa_hat", "holidays"), Map.entry("witch_hat", "holidays"), Map.entry("pumpkin", "holidays"),
         Map.entry("snowman", "holidays"), Map.entry("gift", "holidays"), Map.entry("candy_cane", "holidays"),
         Map.entry("ghost", "holidays"), Map.entry("shark", "ocean"), Map.entry("seashell", "ocean"),
-        Map.entry("octopus", "ocean"), Map.entry("coral", "ocean"), Map.entry("anchor", "ocean"));
+        Map.entry("octopus", "ocean"), Map.entry("rock", "rocks"), Map.entry("basalt_columns", "rocks"), Map.entry("coral", "ocean"), Map.entry("anchor", "ocean"));
 
     private static final int RESOLUTION = 24;
     private static final int DEPTH_STEPS = 40;

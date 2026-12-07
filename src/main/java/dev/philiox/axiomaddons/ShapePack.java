@@ -39,7 +39,7 @@ final class ShapePack {
         new SantaHat(), new WitchHat());
 
     static final List<PackShape> SHAPES = Stream.of(OWN_SHAPES, FunShapes.all(), ThemedShapes.all(), SweetShapes.all(),
-        WorldShapes.all()).flatMap(List::stream).toList();
+        WorldShapes.all(), RockShapes.all()).flatMap(List::stream).toList();
 
     /** Shape picker category of every entry of {@link #SHAPES}. */
     static final List<String> CATEGORIES = Stream.of(
@@ -47,7 +47,8 @@ final class ShapePack {
         FunShapes.all().stream().map(shape -> "fun"),
         ThemedShapes.all().stream().map(shape -> "themed"),
         SweetShapes.all().stream().map(shape -> "sweets"),
-        WorldShapes.all().stream().map(shape -> WorldShapes.category(shape.key()))
+        WorldShapes.all().stream().map(shape -> WorldShapes.category(shape.key())),
+        RockShapes.all().stream().map(shape -> "rocks")
     ).flatMap(s -> s).toList();
 
     // ---- Shared helpers ----
