@@ -38,8 +38,11 @@ final class ShapePack {
         new Gem(), new Gear(), new Cross(), new Arrow(), new Lightning(), new TorusKnot(), new Dna(), new Shark(),
         new SantaHat(), new WitchHat());
 
+    /** Shapes added later, kept at the end so the indices of the older shapes stay the same. */
+    static final List<PackShape> LATE_SHAPES = List.of(new FunShapes.Rainbow());
+
     static final List<PackShape> SHAPES = Stream.of(OWN_SHAPES, FunShapes.all(), ThemedShapes.all(), SweetShapes.all(),
-        WorldShapes.all(), RockShapes.all()).flatMap(List::stream).toList();
+        WorldShapes.all(), RockShapes.all(), LATE_SHAPES).flatMap(List::stream).toList();
 
     /** Shape picker category of every entry of {@link #SHAPES}. */
     static final List<String> CATEGORIES = Stream.of(
@@ -48,7 +51,8 @@ final class ShapePack {
         ThemedShapes.all().stream().map(shape -> "themed"),
         SweetShapes.all().stream().map(shape -> "sweets"),
         WorldShapes.all().stream().map(shape -> WorldShapes.category(shape.key())),
-        RockShapes.all().stream().map(shape -> "rocks")
+        RockShapes.all().stream().map(shape -> "rocks"),
+        LATE_SHAPES.stream().map(shape -> "fun")
     ).flatMap(s -> s).toList();
 
     // ---- Shared helpers ----

@@ -943,4 +943,151 @@ final class FunShapes {
         }
     }
 
+    // ---- Rainbow ----
+
+    static final String[] RAINBOW_MATERIAL_KEYS = {"concrete", "wool", "glass", "terracotta", "concrete_powder", "active"};
+
+    private static final Block[][] RAINBOW_BLOCKS = {
+        {Blocks.RED_CONCRETE, Blocks.ORANGE_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.GREEN_CONCRETE,
+            Blocks.CYAN_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE, Blocks.BLUE_CONCRETE, Blocks.PURPLE_CONCRETE, Blocks.MAGENTA_CONCRETE,
+            Blocks.PINK_CONCRETE, Blocks.WHITE_CONCRETE},
+        {Blocks.RED_WOOL, Blocks.ORANGE_WOOL, Blocks.YELLOW_WOOL, Blocks.LIME_WOOL, Blocks.GREEN_WOOL,
+            Blocks.CYAN_WOOL, Blocks.LIGHT_BLUE_WOOL, Blocks.BLUE_WOOL, Blocks.PURPLE_WOOL, Blocks.MAGENTA_WOOL,
+            Blocks.PINK_WOOL, Blocks.WHITE_WOOL},
+        {Blocks.RED_STAINED_GLASS, Blocks.ORANGE_STAINED_GLASS, Blocks.YELLOW_STAINED_GLASS, Blocks.LIME_STAINED_GLASS, Blocks.GREEN_STAINED_GLASS,
+            Blocks.CYAN_STAINED_GLASS, Blocks.LIGHT_BLUE_STAINED_GLASS, Blocks.BLUE_STAINED_GLASS, Blocks.PURPLE_STAINED_GLASS, Blocks.MAGENTA_STAINED_GLASS,
+            Blocks.PINK_STAINED_GLASS, Blocks.WHITE_STAINED_GLASS},
+        {Blocks.RED_TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.LIME_TERRACOTTA, Blocks.GREEN_TERRACOTTA,
+            Blocks.CYAN_TERRACOTTA, Blocks.LIGHT_BLUE_TERRACOTTA, Blocks.BLUE_TERRACOTTA, Blocks.PURPLE_TERRACOTTA, Blocks.MAGENTA_TERRACOTTA,
+            Blocks.PINK_TERRACOTTA, Blocks.WHITE_TERRACOTTA},
+        {Blocks.RED_CONCRETE_POWDER, Blocks.ORANGE_CONCRETE_POWDER, Blocks.YELLOW_CONCRETE_POWDER, Blocks.LIME_CONCRETE_POWDER, Blocks.GREEN_CONCRETE_POWDER,
+            Blocks.CYAN_CONCRETE_POWDER, Blocks.LIGHT_BLUE_CONCRETE_POWDER, Blocks.BLUE_CONCRETE_POWDER, Blocks.PURPLE_CONCRETE_POWDER, Blocks.MAGENTA_CONCRETE_POWDER,
+            Blocks.PINK_CONCRETE_POWDER, Blocks.WHITE_CONCRETE_POWDER},
+    };
+    /** Rainbow order of the colour columns above (without white), and the classic seven. */
+    private static final int[] RAINBOW_FULL = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+    private static final int[] RAINBOW_SEVEN = {0, 1, 2, 3, 6, 7, 8};
+
+    /**
+     * A rainbow: coloured bands in an arc (half circle up to a full ring), with a choice of material, number of
+     * bands, band width and clouds at both feet.
+     */
+    static final class Rainbow implements PackShape {
+        final int[] material = {0};
+        final int[] bands = {7};
+        final float[] width = {0.45f};
+        final float[] arc = {180f};
+        boolean reverse = false;
+        boolean clouds = true;
+        final float[] cloudSize = {0.5f};
+
+        public String key() {
+            return "rainbow";
+        }
+
+        public float[] defaultSize() {
+            return new float[] {41, 21, 3};
+        }
+
+        public boolean displayOptions() {
+            header(this.key());
+            String[] keys = new String[RAINBOW_MATERIAL_KEYS.length];
+            for (int i = 0; i < keys.length; i++) {
+                keys[i] = "philioxaxiomaddons.rainbow.material." + RAINBOW_MATERIAL_KEYS[i];
+            }
+            boolean changed = ExtraShapes.combo("philioxaxiomaddons.rainbow.material", this.material, keys);
+            changed |= slider("rainbow.bands", this.bands, 2, 11);
+            changed |= slider("rainbow.width", this.width, 0.1f, 1.0f);
+            changed |= ImGui.sliderFloat(t("rainbow.arc"), this.arc, 60f, 360f, "%.0f°");
+            if (checkbox("rainbow.reverse", this.reverse)) {
+                this.reverse = !this.reverse;
+                changed = true;
+            }
+            ImGui.sameLine();
+            if (checkbox("rainbow.clouds", this.clouds)) {
+                this.clouds = !this.clouds;
+                changed = true;
+            }
+            if (this.clouds) {
+                changed |= slider("rainbow.cloud_size", this.cloudSize, 0.2f, 1.0f);
+            }
+            return changed;
+        }
+
+        public ShapeDefinition create(float sizeX, float sizeY, float sizeZ) {
+            double hx = sizeX / 2;
+            double hy = sizeY / 2;
+            double hz = sizeZ / 2;
+            double arc = Math.toRadians(this.arc[0]);
+            boolean ring = this.arc[0] >= 359;
+            // Half circle and less stand on the bottom of the box, a bigger arc is centred in it
+            double cy = arc <= Math.PI ? -hy : 0;
+            double radius = arc <= Math.PI ? Math.min(hx, hy * 2) : Math.min(hx, hy);
+            double inner = radius * (1 - this.width[0]);
+            int count = this.bands[0];
+            boolean reverse = this.reverse;
+            boolean clouds = this.clouds && !ring;
+            double cloudR = Math.max(1.5, (radius - inner) * 0.6 * this.cloudSize[0] + 1);
+            double start = Math.PI / 2 - arc / 2;
+            double footX = Math.cos(start) * (radius + inner) / 2;
+            double footY = cy + Math.sin(start) * (radius + inner) / 2;
+
+            ShapePart part = (bx, by, bz) -> {
+                if (Math.abs(bz) > hz) {
+                    return null;
+                }
+                if (clouds) {
+                    for (int side = -1; side <= 1; side += 2) {
+                        double fx = side * footX;
+                        // Three puffs per cloud
+                        if (sq(bx - fx) + sq((by - footY) * 1.3) + sq(bz) <= cloudR * cloudR
+                            || sq(bx - fx - cloudR * 0.8) + sq((by - footY + cloudR * 0.2) * 1.3) + sq(bz) <= sq(cloudR * 0.75)
+                            || sq(bx - fx + cloudR * 0.8) + sq((by - footY + cloudR * 0.2) * 1.3) + sq(bz) <= sq(cloudR * 0.75)) {
+                            return Part.E;
+                        }
+                    }
+                }
+                double dy = by - cy;
+                double r = Math.sqrt(bx * bx + dy * dy);
+                if (r > radius || r < inner) {
+                    return null;
+                }
+                if (!ring) {
+                    double angle = Math.atan2(dy, bx);
+                    if (Math.abs(angle - Math.PI / 2) > arc / 2 && Math.abs(angle - Math.PI / 2 + 2 * Math.PI) > arc / 2) {
+                        return null;
+                    }
+                }
+                return Part.A;
+            };
+            ShapeDefinition definition = ShapeDefinition.simple((x, y, z) ->
+                ShapePack.inBox(x, y, z) && part.at(x * hx, y * hy, z * hz) != null);
+            int material = this.material[0];
+            if (material >= RAINBOW_BLOCKS.length) {
+                return definition;
+            }
+            Block[] palette = RAINBOW_BLOCKS[material];
+            int[] order = count <= 7 ? RAINBOW_SEVEN : RAINBOW_FULL;
+            return definition.withMaterial((x, y, z) -> {
+                double bx = x * hx;
+                double by = y * hy;
+                double bz = z * hz;
+                Part p = part.at(bx, by, bz);
+                if (p == null) {
+                    return null;
+                }
+                if (p == Part.E) {
+                    return palette[11].defaultBlockState();
+                }
+                double r = Math.sqrt(bx * bx + (by - cy) * (by - cy));
+                int band = Math.clamp((int) ((radius - r) / Math.max(0.001, radius - inner) * count), 0, count - 1);
+                if (reverse) {
+                    band = count - 1 - band;
+                }
+                int index = count == 1 ? 0 : (int) Math.round(band * (order.length - 1) / (double) (count - 1));
+                return palette[order[index]].defaultBlockState();
+            });
+        }
+    }
+
 }
