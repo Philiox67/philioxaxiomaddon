@@ -7,7 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 
 /**
- * Portal generator: right click the ground, the portal stands there facing you. Ten shapes, ten styles, a swirling
+ * Portal generator: right click the ground, the portal stands there facing you. Fifteen shapes, twenty styles, ten surroundings (mountain, cave, tree, floating island and more), a swirling
  * membrane or real portal blocks, steps, pillars, floating fragments, a rune circle, energy and corrupted ground.
  */
 public class PortalTool extends PointEditTool {
@@ -31,6 +31,8 @@ public class PortalTool extends PointEditTool {
     private final int[] corruption = {10};
     private final float[] ruin = {0f};
     private final int[] variant = {1};
+    private final int[] setting = {PortalGenerator.STANDALONE};
+    private final float[] settingSize = {1f};
 
     @Override
     protected String id() {
@@ -72,10 +74,13 @@ public class PortalTool extends PointEditTool {
         g.corruption = this.corruption[0];
         g.ruin = this.ruin[0];
         g.seed = this.variant[0];
+        g.setting = this.setting[0];
+        g.settingSize = this.settingSize[0];
         double dx = this.viewFrom.x - (anchor.getX() + 0.5);
         double dz = this.viewFrom.z - (anchor.getZ() + 0.5);
         // The portal faces the player: when they look along z, it spans x
         boolean alongX = Math.abs(dz) >= Math.abs(dx);
+        g.viewSign = alongX ? (dz >= 0 ? 1 : -1) : (dx >= 0 ? 1 : -1);
         g.generate(canvas, anchor.getX(), anchor.getY(), anchor.getZ(), alongX);
     }
 
@@ -96,6 +101,10 @@ public class PortalTool extends PointEditTool {
             changed |= ImGui.sliderInt(t("portal.arms"), this.arms, 1, 8);
         }
         ImGuiHelper.separatorWithText(t("portal.section.surroundings"));
+        changed |= TreeTool.combo("portal.setting", this.setting, PortalGenerator.SETTING_KEYS, "portal.setting.");
+        if (this.setting[0] != PortalGenerator.STANDALONE) {
+            changed |= ImGui.sliderFloat(t("portal.setting_size"), this.settingSize, 0.5f, 2.5f, "%.2f");
+        }
         changed |= ImGui.sliderInt(t("portal.steps"), this.steps, 0, 4);
         if (ImGui.checkbox(t("portal.pillars"), this.pillars)) {
             this.pillars = !this.pillars;
@@ -133,6 +142,8 @@ public class PortalTool extends PointEditTool {
         tag.putInt("Corruption", this.corruption[0]);
         tag.putFloat("Ruin", this.ruin[0]);
         tag.putInt("Variant", this.variant[0]);
+        tag.putInt("Setting", this.setting[0]);
+        tag.putFloat("SettingSize", this.settingSize[0]);
         tag.putBoolean("LivePreview", this.livePreview);
     }
 
@@ -155,6 +166,8 @@ public class PortalTool extends PointEditTool {
         this.corruption[0] = Math.clamp(tag.getIntOr("Corruption", 10), 0, 40);
         this.ruin[0] = tag.getFloatOr("Ruin", 0f);
         this.variant[0] = Math.clamp(tag.getIntOr("Variant", 1), 1, 99);
+        this.setting[0] = Math.clamp(tag.getIntOr("Setting", 0), 0, PortalGenerator.SETTING_KEYS.length - 1);
+        this.settingSize[0] = Math.clamp(tag.getFloatOr("SettingSize", 1f), 0.5f, 2.5f);
         this.livePreview = tag.getBooleanOr("LivePreview", true);
     }
 
