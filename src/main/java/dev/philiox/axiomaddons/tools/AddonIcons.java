@@ -44,7 +44,8 @@ public final class AddonIcons {
     public static final char ASTEROID = BASE + 26;
     public static final char DUNGEON = BASE + 27;
     public static final char COBWEB = BASE + 28;
-    private static final char LAST = COBWEB;
+    public static final char CORAL = BASE + 29;
+    private static final char LAST = CORAL;
 
     private static ImDrawList list;
     private static float originX;
@@ -101,6 +102,7 @@ public final class AddonIcons {
             case ASTEROID -> asteroid();
             case DUNGEON -> dungeon();
             case COBWEB -> cobweb();
+            case CORAL -> coral();
             default -> {
             }
         }
@@ -453,6 +455,21 @@ public final class AddonIcons {
         }
         line(0.62f, 0.62f, 0.62f, 0.8f);
         circleFilled(0.62f, 0.84f, 0.06f);
+    }
+
+    private static void coral() {
+        // A branching coral on the sea floor with a fish
+        polyline(0.4f, 0.92f, 0.4f, 0.62f, 0.24f, 0.4f, 0.22f, 0.22f);
+        polyline(0.4f, 0.62f, 0.5f, 0.42f, 0.48f, 0.18f);
+        polyline(0.5f, 0.42f, 0.64f, 0.3f);
+        polyline(0.24f, 0.4f, 0.12f, 0.32f);
+        circleFilled(0.22f, 0.2f, 0.05f);
+        circleFilled(0.48f, 0.16f, 0.05f);
+        circleFilled(0.65f, 0.28f, 0.05f);
+        circleFilled(0.11f, 0.3f, 0.04f);
+        line(0.04f, 0.94f, 0.96f, 0.94f);
+        triangleFilled(0.7f, 0.66f, 0.84f, 0.58f, 0.84f, 0.74f);
+        triangleFilled(0.84f, 0.66f, 0.96f, 0.58f, 0.96f, 0.74f);
     }
 
     // ---- Drawing helpers ----

@@ -46,6 +46,7 @@ public final class AddonTools {
         ToolManager.addTool(new AsteroidTool());
         ToolManager.addTool(new DungeonTool());
         ToolManager.addTool(new CaveDecoTool());
+        ToolManager.addTool(new CoralReefTool());
     }
 
 }
