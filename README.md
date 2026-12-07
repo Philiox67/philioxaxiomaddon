@@ -6,7 +6,7 @@ Fabric client addon for [Axiom](https://axiom.moulberry.com) on Minecraft 1.21.1
 - The extra shapes also as brush shapes in every Axiom brush tool (rock, painter, smooth, blend, roughen, melt, weld, shatter, distort and more)
 - Philiox Modern GUI theme
 - Tools: tree generator, bridge, ship builder, ocean waves, ocean painter, weathering, ruins,
-  gradient fill (20 styles), colour palette, block displays, weather particles (glass rain and snow) with 13 effects (fire, aura, heat, mist, magic, frost, corruption, electric, lightning, tornado, cloud, fog, lava), explosions, time travel decay, cave generator, crystals and geodes, forest painter with giant trees, rocks and bushes, vines and roots, river and waterfall, mountain brush, erosion, black hole and vortex, sky creator (clouds, birds, floating islands, rainbow, balloons, sun and moon), each with its own tool bar icon
+  gradient fill (20 styles), colour palette, block displays, weather particles (glass rain and snow) with 13 effects (fire, aura, heat, mist, magic, frost, corruption, electric, lightning, tornado, cloud, fog, lava), explosions, time travel decay, cave generator, crystals and geodes, forest painter with giant trees, rocks and bushes, vines and roots, river and waterfall, mountain brush, erosion, black hole and vortex, sky creator (clouds, birds, floating islands, rainbow, balloons, sun and moon), portal generator (10 shapes, 10 styles), each with its own tool bar icon
 - Block filter for Nexo custom blocks, a blacklist and full blocks only (also for Autoshade)
 
 ## Building

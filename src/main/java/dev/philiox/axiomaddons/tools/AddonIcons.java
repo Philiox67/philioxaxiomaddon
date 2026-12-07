@@ -37,7 +37,8 @@ public final class AddonIcons {
     public static final char EROSION = BASE + 19;
     public static final char VORTEX = BASE + 20;
     public static final char SKY = BASE + 21;
-    private static final char LAST = SKY;
+    public static final char PORTAL = BASE + 22;
+    private static final char LAST = PORTAL;
 
     private static ImDrawList list;
     private static float originX;
@@ -87,6 +88,7 @@ public final class AddonIcons {
             case EROSION -> erosion();
             case VORTEX -> vortex();
             case SKY -> sky();
+            case PORTAL -> portal();
             default -> {
             }
         }
@@ -329,6 +331,26 @@ public final class AddonIcons {
         circleFilled(0.72f, 0.68f, 0.13f);
         rectFilled(0.16f, 0.66f, 0.84f, 0.8f);
         polyline(0.08f, 0.24f, 0.16f, 0.3f, 0.24f, 0.24f);
+    }
+
+    private static void portal() {
+        // A round portal frame on steps with a spiral inside
+        circle(0.5f, 0.44f, 0.36f);
+        circle(0.5f, 0.44f, 0.28f);
+        int steps = 24;
+        float previousX = 0.5f;
+        float previousY = 0.44f;
+        for (int i = 1; i <= steps; i++) {
+            float t = i / (float) steps;
+            double a = t * Math.PI * 3;
+            float px = (float) (0.5 + Math.cos(a) * t * 0.22);
+            float py = (float) (0.44 + Math.sin(a) * t * 0.22);
+            line(previousX, previousY, px, py);
+            previousX = px;
+            previousY = py;
+        }
+        rectFilled(0.2f, 0.84f, 0.8f, 0.92f);
+        rectFilled(0.08f, 0.92f, 0.92f, 0.98f);
     }
 
     // ---- Drawing helpers ----

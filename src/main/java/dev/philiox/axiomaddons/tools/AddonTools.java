@@ -39,6 +39,7 @@ public final class AddonTools {
         ToolManager.addTool(new ErosionTool());
         ToolManager.addTool(new VortexTool());
         ToolManager.addTool(new SkyTool());
+        ToolManager.addTool(new PortalTool());
     }
 
 }
