@@ -26,7 +26,11 @@ public final class AddonIcons {
     public static final char PALETTE = BASE + 8;
     public static final char BLOCK_DISPLAY = BASE + 9;
     public static final char WEATHER = BASE + 10;
-    private static final char LAST = WEATHER;
+    public static final char EXPLOSION = BASE + 11;
+    public static final char DECAY = BASE + 12;
+    public static final char CAVE = BASE + 13;
+    public static final char CRYSTAL = BASE + 14;
+    private static final char LAST = CRYSTAL;
 
     private static ImDrawList list;
     private static float originX;
@@ -65,6 +69,10 @@ public final class AddonIcons {
             case PALETTE -> palette();
             case BLOCK_DISPLAY -> blockDisplay();
             case WEATHER -> weather();
+            case EXPLOSION -> explosion();
+            case DECAY -> decay();
+            case CAVE -> cave();
+            case CRYSTAL -> crystal();
             default -> {
             }
         }
@@ -176,6 +184,54 @@ public final class AddonIcons {
         line(0.28f, 0.64f, 0.24f, 0.8f);
         line(0.5f, 0.62f, 0.46f, 0.96f);
         line(0.72f, 0.64f, 0.68f, 0.84f);
+    }
+
+    private static void explosion() {
+        // Starburst with a core
+        int spikes = 9;
+        float[] points = new float[(spikes * 2 + 1) * 2];
+        for (int i = 0; i <= spikes * 2; i++) {
+            double angle = Math.PI * 2 * i / (spikes * 2) - Math.PI / 2;
+            float r = i % 2 == 0 ? 0.5f : 0.24f;
+            points[i * 2] = (float) (0.5 + Math.cos(angle) * r);
+            points[i * 2 + 1] = (float) (0.52 + Math.sin(angle) * r);
+        }
+        polyline(points);
+        circleFilled(0.5f, 0.52f, 0.17f);
+    }
+
+    private static void decay() {
+        // Hourglass
+        line(0.2f, 0.06f, 0.8f, 0.06f);
+        line(0.2f, 0.94f, 0.8f, 0.94f);
+        polyline(0.26f, 0.06f, 0.26f, 0.2f, 0.5f, 0.5f, 0.26f, 0.8f, 0.26f, 0.94f);
+        polyline(0.74f, 0.06f, 0.74f, 0.2f, 0.5f, 0.5f, 0.74f, 0.8f, 0.74f, 0.94f);
+        triangleFilled(0.34f, 0.2f, 0.66f, 0.2f, 0.5f, 0.42f);
+        triangleFilled(0.5f, 0.68f, 0.3f, 0.9f, 0.7f, 0.9f);
+    }
+
+    private static void cave() {
+        // Mountain with a cave mouth
+        polyline(0.02f, 0.94f, 0.36f, 0.22f, 0.5f, 0.4f, 0.66f, 0.1f, 0.98f, 0.94f, 0.02f, 0.94f);
+        float previousX = 0.32f;
+        float previousY = 0.94f;
+        for (int i = 1; i <= 10; i++) {
+            double angle = Math.PI - Math.PI * i / 10;
+            float x = (float) (0.5 + Math.cos(angle) * 0.18);
+            float y = (float) (0.94 - Math.sin(angle) * 0.24);
+            triangleFilled(0.5f, 0.94f, previousX, previousY, x, y);
+            previousX = x;
+            previousY = y;
+        }
+    }
+
+    private static void crystal() {
+        // Three hexagonal crystals
+        quadFilled(0.42f, 0.32f, 0.58f, 0.32f, 0.58f, 0.92f, 0.42f, 0.92f);
+        triangleFilled(0.42f, 0.32f, 0.58f, 0.32f, 0.5f, 0.06f);
+        polyline(0.18f, 0.92f, 0.12f, 0.56f, 0.22f, 0.36f, 0.32f, 0.56f, 0.36f, 0.92f);
+        polyline(0.64f, 0.92f, 0.68f, 0.48f, 0.8f, 0.3f, 0.9f, 0.5f, 0.84f, 0.92f);
+        line(0.06f, 0.94f, 0.94f, 0.94f);
     }
 
     // ---- Drawing helpers ----

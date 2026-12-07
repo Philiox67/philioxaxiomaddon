@@ -18,11 +18,14 @@ import net.minecraft.world.level.block.state.BlockState;
 /**
  * Frozen weather as glass: mark an object (a cloud, a roof, a cliff) with a selection, and the tool lets rain or
  * snow fall below it, lays snow on top and lets snow spill over the edges, all as glass, glass panes and snow.
+ * In effect mode it builds fire, auras, heat, magic, frost, lightning, tornados, clouds, fog or lava around it.
  */
-public class WeatherTool extends AddonTool {
+public class WeatherTool extends LiveEditTool {
 
     private static final long MAX_VOLUME = 2_000_000L;
 
+    private static final String[] MODE_KEYS = {"weather", "effect"};
+    private static final String[] COLOUR_KEYS = Fx.colourKeys();
     private static final String[] BELOW_KEYS = {"none", "rain", "snow"};
     private static final String[] RAIN_COLOUR_KEYS = {"clear", "light_blue", "blue", "grey", "mixed"};
     private static final String[] SNOW_COLOUR_KEYS = {"white", "white_clear", "icy"};
@@ -74,6 +77,16 @@ public class WeatherTool extends AddonTool {
 
     private final int[] variant = {1};
 
+    private final int[] mode = {0};
+    private final int[] effect = {EffectGenerator.FIRE};
+    private final float[] intensity = {0.5f};
+    private final int[] effectRadius = {6};
+    private final int[] effectHeight = {16};
+    private final int[] effectColour = {0};
+    private final int[] effectCount = {3};
+    private boolean changeSurface = true;
+    private boolean stormCloud = false;
+
     private SelectionBuffer lastSelection = null;
     private boolean dirty = true;
     private boolean tooLarge = false;
@@ -102,8 +115,13 @@ public class WeatherTool extends AddonTool {
     }
 
     @Override
+    protected void onDeselected() {
+        this.dirty = true;
+    }
+
+    @Override
     public UserAction.ActionResult callAction(UserAction action, Object data) {
-        if (action == UserAction.ENTER && !this.preview.isEmpty()) {
+        if (action == UserAction.ENTER && !this.changes.isEmpty()) {
             this.apply();
             return UserAction.ActionResult.USED_STOP;
         }
@@ -112,11 +130,11 @@ public class WeatherTool extends AddonTool {
 
     @Override
     public String listenForEnter() {
-        return this.preview.isEmpty() ? null : t("weather.apply");
+        return this.changes.isEmpty() ? null : t("weather.apply");
     }
 
     private void apply() {
-        this.commitPreview("history.weather");
+        this.applyChanges(this.mode[0] == 1 ? "history.effect" : "history.weather");
         this.dirty = true;
     }
 
@@ -129,8 +147,9 @@ public class WeatherTool extends AddonTool {
         }
         if (this.dirty) {
             this.dirty = false;
-            this.preview.clear();
+            this.changes.clear();
             this.compute(selection);
+            this.showChanges();
         }
         this.renderPreview(rc);
     }
@@ -147,6 +166,27 @@ public class WeatherTool extends AddonTool {
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
         if (volume > MAX_VOLUME) {
             this.tooLarge = true;
+            return;
+        }
+        Canvas canvas = this.canvas();
+        if (canvas == null) {
+            return;
+        }
+        if (this.mode[0] == 1) {
+            EffectGenerator effects = new EffectGenerator();
+            effects.effect = this.effect[0];
+            effects.intensity = this.intensity[0];
+            effects.radius = this.effectRadius[0];
+            effects.height = this.effectHeight[0];
+            effects.colour = this.effectColour[0];
+            effects.count = this.effectCount[0];
+            effects.surface = this.changeSurface;
+            effects.stormCloud = this.stormCloud;
+            effects.windX = this.windX[0];
+            effects.windZ = this.windZ[0];
+            effects.seed = this.variant[0];
+            effects.generate(min.getX(), min.getY(), min.getZ(), max.getX(), max.getY(), max.getZ(), selection::contains, canvas);
+            this.particleCount = this.changes.size();
             return;
         }
 
@@ -169,18 +209,15 @@ public class WeatherTool extends AddonTool {
         generator.snowPiles = this.snowPiles;
         generator.seed = this.variant[0];
 
-        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int minBuild = level.getMinY();
-        int maxBuild = level.getMaxY();
         WeatherGenerator.World world = new WeatherGenerator.World() {
             @Override
             public boolean object(int x, int y, int z) {
-                return selection.contains(x, y, z) && !level.getBlockState(pos.set(x, y, z)).isAir();
+                return selection.contains(x, y, z) && !canvas.get(x, y, z).isAir();
             }
 
             @Override
             public boolean air(int x, int y, int z) {
-                return y >= minBuild && y <= maxBuild && level.getBlockState(pos.set(x, y, z)).isAir();
+                return canvas.air(x, y, z);
             }
         };
         int rainColour = Math.clamp(this.rainColour[0], 0, RAIN_PANES.length - 1);
@@ -195,7 +232,7 @@ public class WeatherTool extends AddonTool {
                 case SNOW_CHUNK, CORNICE -> Blocks.SNOW_BLOCK.defaultBlockState();
                 case SNOW_LAYER -> Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, Math.clamp(layers, 1, 8));
             };
-            this.preview.addBlock(x, y, z, state);
+            canvas.set(x, y, z, state);
             this.particleCount++;
         });
     }
@@ -215,6 +252,70 @@ public class WeatherTool extends AddonTool {
     @Override
     public void displayImguiOptions() {
         ImGuiHelper.separatorWithText(this.name());
+        boolean changed = TreeTool.combo("weather.mode", this.mode, MODE_KEYS, "weather.mode.");
+        if (this.mode[0] == 1) {
+            changed |= this.effectOptions();
+        } else {
+            changed |= this.weatherOptions();
+        }
+        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        if (ImGui.checkbox(t("live.preview"), this.livePreview)) {
+            this.livePreview = !this.livePreview;
+            changed = true;
+        }
+        if (changed) {
+            this.dirty = true;
+        }
+
+        if (this.tooLarge) {
+            ImGui.textWrapped(t("weather.too_large"));
+        } else if (this.lastSelection == null || this.lastSelection.isEmpty()) {
+            ImGui.textWrapped(t(this.mode[0] == 1 ? "effect.hint" : "weather.hint"));
+        } else {
+            ImGui.text(t("weather.count", this.particleCount));
+            if (ImGui.button(t("weather.apply"))) {
+                this.apply();
+            }
+            ImGui.sameLine();
+            if (ImGui.button(t("gradient.refresh"))) {
+                this.dirty = true;
+            }
+        }
+    }
+
+    private boolean effectOptions() {
+        int e = this.effect[0];
+        boolean changed = TreeTool.combo("effect.type", this.effect, EffectGenerator.KEYS, "effect.type.");
+        ImGui.textWrapped(t("effect.info." + EffectGenerator.KEYS[Math.clamp(e, 0, EffectGenerator.KEYS.length - 1)]));
+        changed |= ImGui.sliderFloat(t("effect.intensity"), this.intensity, 0.05f, 1.0f, "%.2f");
+        if (EffectGenerator.usesRadius(e)) {
+            changed |= ImGui.sliderInt(t(e == EffectGenerator.LAVA ? "effect.width" : "effect.radius"), this.effectRadius, 1, 24);
+        }
+        if (e != EffectGenerator.TORNADO && e != EffectGenerator.CLOUD) {
+            changed |= ImGui.sliderInt(t(e == EffectGenerator.LAVA ? "effect.length" : e == EffectGenerator.FOG ? "effect.fog_height" : "effect.height"), this.effectHeight, 2, 64);
+        }
+        if (EffectGenerator.usesCount(e)) {
+            changed |= ImGui.sliderInt(t("effect.count." + EffectGenerator.KEYS[e]), this.effectCount, 1, 12);
+        }
+        if (EffectGenerator.usesColour(e)) {
+            changed |= TreeTool.combo("effect.colour", this.effectColour, COLOUR_KEYS, "colour.");
+        }
+        if (EffectGenerator.usesSurface(e) && ImGui.checkbox(t("effect.surface"), this.changeSurface)) {
+            this.changeSurface = !this.changeSurface;
+            changed = true;
+        }
+        if (e == EffectGenerator.CLOUD && ImGui.checkbox(t("effect.storm_cloud"), this.stormCloud)) {
+            this.stormCloud = !this.stormCloud;
+            changed = true;
+        }
+        if (e == EffectGenerator.FIRE || e == EffectGenerator.LAVA || e == EffectGenerator.LIGHTNING) {
+            changed |= ImGui.sliderFloat(t("weather.wind_x"), this.windX, -1.0f, 1.0f, "%.2f");
+            changed |= ImGui.sliderFloat(t("weather.wind_z"), this.windZ, -1.0f, 1.0f, "%.2f");
+        }
+        return changed;
+    }
+
+    private boolean weatherOptions() {
         boolean changed = false;
 
         ImGuiHelper.separatorWithText(t("weather.section.below"));
@@ -268,25 +369,7 @@ public class WeatherTool extends AddonTool {
         }
 
         ImGui.separator();
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
-        if (changed) {
-            this.dirty = true;
-        }
-
-        if (this.tooLarge) {
-            ImGui.textWrapped(t("weather.too_large"));
-        } else if (this.lastSelection == null || this.lastSelection.isEmpty()) {
-            ImGui.textWrapped(t("weather.hint"));
-        } else {
-            ImGui.text(t("weather.count", this.particleCount));
-            if (ImGui.button(t("weather.apply"))) {
-                this.apply();
-            }
-            ImGui.sameLine();
-            if (ImGui.button(t("gradient.refresh"))) {
-                this.dirty = true;
-            }
-        }
+        return changed;
     }
 
     @Override
@@ -310,6 +393,16 @@ public class WeatherTool extends AddonTool {
         tag.putBoolean("SnowPiles", this.snowPiles);
         tag.putInt("SnowColour", this.snowColour[0]);
         tag.putInt("Variant", this.variant[0]);
+        tag.putInt("Mode", this.mode[0]);
+        tag.putInt("Effect", this.effect[0]);
+        tag.putFloat("Intensity", this.intensity[0]);
+        tag.putInt("EffectRadius", this.effectRadius[0]);
+        tag.putInt("EffectHeight", this.effectHeight[0]);
+        tag.putInt("EffectColour", this.effectColour[0]);
+        tag.putInt("EffectCount", this.effectCount[0]);
+        tag.putBoolean("ChangeSurface", this.changeSurface);
+        tag.putBoolean("StormCloud", this.stormCloud);
+        tag.putBoolean("LivePreview", this.livePreview);
     }
 
     @Override
@@ -333,6 +426,16 @@ public class WeatherTool extends AddonTool {
         this.snowPiles = tag.getBooleanOr("SnowPiles", true);
         this.snowColour[0] = Math.clamp(tag.getIntOr("SnowColour", 0), 0, SNOW_COLOUR_KEYS.length - 1);
         this.variant[0] = Math.clamp(tag.getIntOr("Variant", 1), 1, 99);
+        this.mode[0] = Math.clamp(tag.getIntOr("Mode", 0), 0, MODE_KEYS.length - 1);
+        this.effect[0] = Math.clamp(tag.getIntOr("Effect", 0), 0, EffectGenerator.KEYS.length - 1);
+        this.intensity[0] = tag.getFloatOr("Intensity", 0.5f);
+        this.effectRadius[0] = Math.clamp(tag.getIntOr("EffectRadius", 6), 1, 24);
+        this.effectHeight[0] = Math.clamp(tag.getIntOr("EffectHeight", 16), 2, 64);
+        this.effectColour[0] = Math.clamp(tag.getIntOr("EffectColour", 0), 0, COLOUR_KEYS.length - 1);
+        this.effectCount[0] = Math.clamp(tag.getIntOr("EffectCount", 3), 1, 12);
+        this.changeSurface = tag.getBooleanOr("ChangeSurface", true);
+        this.stormCloud = tag.getBooleanOr("StormCloud", false);
+        this.livePreview = tag.getBooleanOr("LivePreview", true);
         this.dirty = true;
     }
 

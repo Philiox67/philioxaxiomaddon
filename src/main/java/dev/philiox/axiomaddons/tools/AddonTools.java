@@ -28,6 +28,10 @@ public final class AddonTools {
         ToolManager.addTool(new ColorPaletteTool());
         ToolManager.addTool(new BlockDisplayTool());
         ToolManager.addTool(new WeatherTool());
+        ToolManager.addTool(new ExplosionTool());
+        ToolManager.addTool(new DecayTool());
+        ToolManager.addTool(new CaveTool());
+        ToolManager.addTool(new CrystalTool());
     }
 
 }
