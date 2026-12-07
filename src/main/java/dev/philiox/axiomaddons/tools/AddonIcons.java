@@ -30,7 +30,14 @@ public final class AddonIcons {
     public static final char DECAY = BASE + 12;
     public static final char CAVE = BASE + 13;
     public static final char CRYSTAL = BASE + 14;
-    private static final char LAST = CRYSTAL;
+    public static final char FOREST = BASE + 15;
+    public static final char VINES = BASE + 16;
+    public static final char RIVER = BASE + 17;
+    public static final char MOUNTAIN = BASE + 18;
+    public static final char EROSION = BASE + 19;
+    public static final char VORTEX = BASE + 20;
+    public static final char SKY = BASE + 21;
+    private static final char LAST = SKY;
 
     private static ImDrawList list;
     private static float originX;
@@ -73,6 +80,13 @@ public final class AddonIcons {
             case DECAY -> decay();
             case CAVE -> cave();
             case CRYSTAL -> crystal();
+            case FOREST -> forest();
+            case VINES -> vines();
+            case RIVER -> river();
+            case MOUNTAIN -> mountain();
+            case EROSION -> erosion();
+            case VORTEX -> vortex();
+            case SKY -> sky();
             default -> {
             }
         }
@@ -232,6 +246,89 @@ public final class AddonIcons {
         polyline(0.18f, 0.92f, 0.12f, 0.56f, 0.22f, 0.36f, 0.32f, 0.56f, 0.36f, 0.92f);
         polyline(0.64f, 0.92f, 0.68f, 0.48f, 0.8f, 0.3f, 0.9f, 0.5f, 0.84f, 0.92f);
         line(0.06f, 0.94f, 0.94f, 0.94f);
+    }
+
+    private static void forest() {
+        // Two pine trees and a round tree
+        triangleFilled(0.06f, 0.7f, 0.34f, 0.7f, 0.2f, 0.2f);
+        rectFilled(0.17f, 0.7f, 0.23f, 0.86f);
+        circleFilled(0.52f, 0.42f, 0.2f);
+        rectFilled(0.49f, 0.6f, 0.55f, 0.86f);
+        triangleFilled(0.68f, 0.72f, 0.96f, 0.72f, 0.82f, 0.08f);
+        rectFilled(0.79f, 0.72f, 0.85f, 0.86f);
+        line(0.02f, 0.88f, 0.98f, 0.88f);
+    }
+
+    private static void vines() {
+        // A curling vine with leaves
+        polyline(0.12f, 0.92f, 0.22f, 0.62f, 0.42f, 0.5f, 0.5f, 0.3f, 0.7f, 0.2f, 0.86f, 0.08f);
+        polyline(0.42f, 0.5f, 0.64f, 0.58f, 0.78f, 0.76f);
+        circleFilled(0.3f, 0.66f, 0.07f);
+        circleFilled(0.6f, 0.32f, 0.07f);
+        circleFilled(0.8f, 0.8f, 0.06f);
+        circleFilled(0.76f, 0.24f, 0.05f);
+    }
+
+    private static void river() {
+        // A waterfall over a cliff into a winding river
+        rectFilled(0.06f, 0.1f, 0.36f, 0.56f);
+        line(0.36f, 0.12f, 0.36f, 0.56f);
+        line(0.44f, 0.12f, 0.44f, 0.56f);
+        line(0.4f, 0.16f, 0.4f, 0.6f);
+        polyline(0.3f, 0.66f, 0.5f, 0.68f, 0.7f, 0.62f, 0.94f, 0.66f);
+        polyline(0.2f, 0.86f, 0.46f, 0.84f, 0.66f, 0.78f, 0.94f, 0.82f);
+    }
+
+    private static void mountain() {
+        // Two peaks with snow caps
+        triangleFilled(0.02f, 0.9f, 0.62f, 0.9f, 0.34f, 0.14f);
+        triangleFilled(0.4f, 0.9f, 0.98f, 0.9f, 0.7f, 0.32f);
+        int previous = colour;
+        colour = ImGui.getColorU32(ImGuiCol.WindowBg);
+        triangleFilled(0.26f, 0.36f, 0.42f, 0.36f, 0.34f, 0.16f);
+        colour = previous;
+    }
+
+    private static void erosion() {
+        // A slope cut by gullies, with drops running down
+        polyline(0.04f, 0.3f, 0.3f, 0.36f, 0.56f, 0.6f, 0.96f, 0.82f);
+        line(0.04f, 0.92f, 0.96f, 0.92f);
+        line(0.04f, 0.3f, 0.04f, 0.92f);
+        line(0.96f, 0.82f, 0.96f, 0.92f);
+        polyline(0.24f, 0.4f, 0.3f, 0.62f, 0.26f, 0.84f);
+        polyline(0.5f, 0.6f, 0.56f, 0.74f, 0.52f, 0.88f);
+        circleFilled(0.34f, 0.16f, 0.05f);
+        circleFilled(0.56f, 0.26f, 0.05f);
+    }
+
+    private static void vortex() {
+        // Spiral arms around a black core
+        int steps = 40;
+        for (int arm = 0; arm < 3; arm++) {
+            float previousX = 0.5f;
+            float previousY = 0.5f;
+            for (int i = 1; i <= steps; i++) {
+                float t = i / (float) steps;
+                double a = arm * Math.PI * 2 / 3 + t * Math.PI * 1.6;
+                float r = 0.1f + t * 0.38f;
+                float px = (float) (0.5 + Math.cos(a) * r);
+                float py = (float) (0.5 + Math.sin(a) * r * 0.75);
+                line(previousX, previousY, px, py);
+                previousX = px;
+                previousY = py;
+            }
+        }
+        circleFilled(0.5f, 0.5f, 0.11f);
+    }
+
+    private static void sky() {
+        // Sun behind a cloud, a bird
+        circle(0.68f, 0.3f, 0.16f);
+        circleFilled(0.3f, 0.64f, 0.16f);
+        circleFilled(0.52f, 0.58f, 0.2f);
+        circleFilled(0.72f, 0.68f, 0.13f);
+        rectFilled(0.16f, 0.66f, 0.84f, 0.8f);
+        polyline(0.08f, 0.24f, 0.16f, 0.3f, 0.24f, 0.24f);
     }
 
     // ---- Drawing helpers ----

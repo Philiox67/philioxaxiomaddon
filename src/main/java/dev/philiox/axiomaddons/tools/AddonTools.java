@@ -32,6 +32,13 @@ public final class AddonTools {
         ToolManager.addTool(new DecayTool());
         ToolManager.addTool(new CaveTool());
         ToolManager.addTool(new CrystalTool());
+        ToolManager.addTool(new ForestTool());
+        ToolManager.addTool(new VineTool());
+        ToolManager.addTool(new RiverTool());
+        ToolManager.addTool(new MountainTool());
+        ToolManager.addTool(new ErosionTool());
+        ToolManager.addTool(new VortexTool());
+        ToolManager.addTool(new SkyTool());
     }
 
 }

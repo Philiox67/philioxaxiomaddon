@@ -41,7 +41,23 @@ public class GradientFillTool extends AddonTool {
     private static final int STYLE_REPEAT = 7;
     private static final int STYLE_NOISE = 8;
     private static final int STYLE_PIXEL = 9;
-    private static final String[] STYLE_KEYS = {"linear", "smooth", "ease_in", "ease_out", "steps", "mirror", "wave", "repeat", "noise", "pixel"};
+    private static final int STYLE_TERRACE = 10;
+    private static final int STYLE_BOUNCE = 11;
+    private static final int STYLE_ZIGZAG = 12;
+    private static final int STYLE_SPIRAL = 13;
+    private static final int STYLE_MARBLE = 14;
+    private static final int STYLE_CELLS = 15;
+    private static final int STYLE_RINGS = 16;
+    private static final int STYLE_BRICKS = 17;
+    private static final int STYLE_CHECKER = 18;
+    private static final int STYLE_SCATTER = 19;
+    private static final String[] STYLE_KEYS = {"linear", "smooth", "ease_in", "ease_out", "steps", "mirror", "wave", "repeat", "noise", "pixel",
+        "terrace", "bounce", "zigzag", "spiral", "marble", "cells", "rings", "bricks", "checker", "scatter"};
+
+    // Middle and reach of the selection, for the spiral and ring styles
+    private double styleCenterX;
+    private double styleCenterZ;
+    private double styleRadius = 1;
     private static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
     private static final int STEPS = 256;
@@ -160,6 +176,9 @@ public class GradientFillTool extends AddonTool {
         }
 
         BlockPos center = selection.center();
+        this.styleCenterX = (min.getX() + max.getX()) / 2.0;
+        this.styleCenterZ = (min.getZ() + max.getZ()) / 2.0;
+        this.styleRadius = Math.max(1, 0.5 * Math.max(max.getX() - min.getX(), max.getZ() - min.getZ()));
         double maxRadius = 0.5 * Math.sqrt(sq(max.getX() - min.getX()) + sq(max.getY() - min.getY()) + sq(max.getZ() - min.getZ()));
         Random random = new Random(1234);
         float ditherAmount = this.dither[0];
@@ -214,8 +233,65 @@ public class GradientFillTool extends AddonTool {
                 double threshold = (BAYER[Math.floorMod(x + y, 4)][Math.floorMod(z - y, 4)] + 0.5) / 16.0;
                 yield Math.min(base + (scaled - base > threshold ? 1 : 0), n - 1) / (n - 1);
             }
+            case STYLE_TERRACE -> {
+                // Flat terraces with a short soft step between them
+                double scaled = t * n;
+                double level = Math.min(Math.floor(scaled), n - 1);
+                double edge = Math.clamp((scaled - level - 0.75) / 0.25, 0, 1);
+                yield Math.min(1, (level + edge * edge * (3 - 2 * edge)) / n);
+            }
+            case STYLE_BOUNCE -> bounce(t);
+            case STYLE_ZIGZAG -> {
+                double p = (t * n) % 2.0;
+                yield p <= 1 ? p : 2 - p;
+            }
+            case STYLE_SPIRAL -> {
+                double angle = Math.atan2(z - this.styleCenterZ, x - this.styleCenterX) / (2 * Math.PI) + 0.5;
+                yield (angle + t * n / 2.0) % 1.0;
+            }
+            case STYLE_MARBLE -> {
+                double turbulence = valueNoise(x / 5.0, y / 5.0, z / 5.0) + valueNoise(x / 2.0 + 50, y / 2.0, z / 2.0) * 0.5;
+                yield 0.5 + 0.5 * Math.sin((t * n + turbulence * 3) * Math.PI);
+            }
+            case STYLE_CELLS -> t + (cellRandom(Math.floorDiv(x, 4), Math.floorDiv(y, 4), Math.floorDiv(z, 4)) - 0.5) * 0.45;
+            case STYLE_RINGS -> {
+                double r = Math.sqrt(sq(x - this.styleCenterX) + sq(z - this.styleCenterZ)) / this.styleRadius;
+                double rings = 0.5 + 0.5 * Math.sin((r * n + valueNoise(x / 4.0, y / 8.0, z / 4.0) * 0.6) * Math.PI * 2);
+                yield t * 0.5 + rings * 0.5;
+            }
+            case STYLE_BRICKS -> {
+                int row = Math.floorDiv(y, 2);
+                int brick = Math.floorDiv(x + z + (row % 2 == 0 ? 0 : 2), 4);
+                yield t + (cellRandom(brick, row, 7) - 0.5) * 0.35;
+            }
+            case STYLE_CHECKER -> t + ((Math.floorDiv(x, 2) + Math.floorDiv(y, 2) + Math.floorDiv(z, 2)) % 2 == 0 ? 0.12 : -0.12);
+            case STYLE_SCATTER -> cellRandom(x, y, z + 13) < 0.3 ? cellRandom(x + 5, y, z) : t;
             default -> t;
         };
+    }
+
+    private static double bounce(double t) {
+        double n = 7.5625;
+        double d = 2.75;
+        if (t < 1 / d) {
+            return n * t * t;
+        } else if (t < 2 / d) {
+            t -= 1.5 / d;
+            return n * t * t + 0.75;
+        } else if (t < 2.5 / d) {
+            t -= 2.25 / d;
+            return n * t * t + 0.9375;
+        }
+        t -= 2.625 / d;
+        return n * t * t + 0.984375;
+    }
+
+    private static double cellRandom(int x, int y, int z) {
+        long h = x * 73856093L ^ y * 19349663L ^ z * 83492791L;
+        h ^= h >>> 29;
+        h *= 0x5bd1e9955bd1e995L;
+        h ^= h >>> 32;
+        return (h & 0xFFFFFF) / (double) 0x1000000;
     }
 
     /** Smooth 3D value noise in 0..1, deterministic so the preview does not flicker. */
@@ -247,7 +323,8 @@ public class GradientFillTool extends AddonTool {
 
     private boolean styleUsesRepeats() {
         int s = this.style[0];
-        return s == STYLE_STEPS || s == STYLE_WAVE || s == STYLE_REPEAT || s == STYLE_PIXEL;
+        return s == STYLE_STEPS || s == STYLE_WAVE || s == STYLE_REPEAT || s == STYLE_PIXEL || s == STYLE_TERRACE
+            || s == STYLE_ZIGZAG || s == STYLE_SPIRAL || s == STYLE_MARBLE || s == STYLE_RINGS;
     }
 
     private static double fraction(int value, int min, int max) {
@@ -286,7 +363,7 @@ public class GradientFillTool extends AddonTool {
         boolean changed = TreeTool.combo("gradient.direction", this.direction, DIRECTION_KEYS, "gradient.direction.");
         changed |= TreeTool.combo("gradient.style", this.style, STYLE_KEYS, "gradient.style.");
         if (this.styleUsesRepeats()) {
-            changed |= ImGui.sliderInt(t(this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL
+            changed |= ImGui.sliderInt(t(this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL || this.style[0] == STYLE_TERRACE
                 ? "gradient.levels" : "gradient.repeats"), this.repeats, 2, 16);
         }
         if (ImGui.checkbox(t("gradient.reverse"), this.reverse)) {

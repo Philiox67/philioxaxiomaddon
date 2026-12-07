@@ -297,6 +297,75 @@ public final class ExtraShapes {
         }
     }
 
+    /** Names of the addon shapes only, in shape order (first one is {@link #STAR}). */
+    public static String[] extraShapeNames() {
+        String[] names = new String[AXIOM_SOLID_SHAPE_COUNT];
+        Arrays.fill(names, "");
+        boolean wasActive = active;
+        String[] extended = appendShapeNames(names);
+        active = wasActive;
+        return Arrays.copyOfRange(extended, AXIOM_SOLID_SHAPE_COUNT, extended.length);
+    }
+
+    public static int extraShapeCount() {
+        return EXTRA_SHAPE_COUNT;
+    }
+
+    /** A shape as a voxel grid, for brush tools: no rotation, no smoothing. */
+    public record Voxels(int extentX, int extentY, int extentZ, java.util.BitSet bits) {
+        public boolean contains(int x, int y, int z) {
+            if (x < -this.extentX || x > this.extentX || y < -this.extentY || y > this.extentY || z < -this.extentZ || z > this.extentZ) {
+                return false;
+            }
+            return this.bits.get(index(x + this.extentX, y + this.extentY, z + this.extentZ, this.extentY, this.extentZ));
+        }
+
+        private static int index(int x, int y, int z, int extentY, int extentZ) {
+            return (x * (2 * extentY + 1) + y) * (2 * extentZ + 1) + z;
+        }
+    }
+
+    /** @param shape the shape index as the Shape Tool counts it ({@link #STAR} and up) */
+    public static @Nullable Voxels voxelize(int shape, int sizeX, int sizeY, int sizeZ) {
+        if (sizeX <= 0 || sizeY <= 0 || sizeZ <= 0) {
+            return null;
+        }
+        ShapeDefinition definition;
+        try {
+            definition = createDefinition(shape, sizeX, sizeY, sizeZ);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (definition == null) {
+            return null;
+        }
+        int extentX = (int) Math.ceil((sizeX - 1) / 2f);
+        int extentY = (int) Math.ceil((sizeY - 1) / 2f);
+        int extentZ = (int) Math.ceil((sizeZ - 1) / 2f);
+        Sampler sampler = new Sampler(new Quaternionf(), 0, 0, 0, 2f / sizeX, 2f / sizeY, 2f / sizeZ);
+        java.util.BitSet bits = new java.util.BitSet();
+        for (int x = -extentX; x <= extentX; x++) {
+            for (int y = -extentY; y <= extentY; y++) {
+                for (int z = -extentZ; z <= extentZ; z++) {
+                    sampler.sample(x, y, z);
+                    if (!sampler.test(definition.test())) {
+                        continue;
+                    }
+                    if (!(definition.solid() != null && sampler.test(definition.solid()))) {
+                        if (definition.filter() != null && !sampler.test(definition.filter())) {
+                            continue;
+                        }
+                        if (definition.forceHollow() && !sampler.isSurface(definition.surfaceTest(), x, y, z)) {
+                            continue;
+                        }
+                    }
+                    bits.set(Voxels.index(x + extentX, y + extentY, z + extentZ, extentY, extentZ));
+                }
+            }
+        }
+        return new Voxels(extentX, extentY, extentZ, bits);
+    }
+
     /** The shape's own colour at the last sample, or the active block. */
     private static BlockState materialAt(ShapeDefinition definition, Sampler sampler, BlockState fallback) {
         if (definition.material() == null) {

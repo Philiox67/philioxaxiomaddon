@@ -6,6 +6,7 @@
   "client": [
     "AutoshadeWindowMixin",
     "BlockColourMapMixin",
+    "BrushWidgetMixin",
     "BuiltinStylesMixin",
     "ChunkRenderOverriderAccessor",
     "EditorUIAccessor",
