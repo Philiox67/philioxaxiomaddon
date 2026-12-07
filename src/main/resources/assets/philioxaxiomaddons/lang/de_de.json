@@ -1122,5 +1122,8 @@
   "philioxaxiomaddons.portal.fragments": "Schwebende Bruchstücke",
   "philioxaxiomaddons.portal.energy": "Energie Strahlen",
   "philioxaxiomaddons.portal.corruption": "Verwandelter Boden",
-  "philioxaxiomaddons.portal.ruin": "Zerfall"
+  "philioxaxiomaddons.portal.ruin": "Zerfall",
+  "philioxaxiomaddons.sky.too_large": "Die Auswahl ist zu groß (mehr als 1 Milliarde Blöcke).",
+  "philioxaxiomaddons.limit.too_large": "Die Auswahl ist zu groß: etwa %2$s Millionen Blöcke, das Limit liegt bei %1$s Millionen. Du kannst es hier hochsetzen. Sehr große Bereiche brauchen viel Arbeitsspeicher und etwas Rechenzeit.",
+  "philioxaxiomaddons.limit.slider": "Limit (Millionen Blöcke)"
 }

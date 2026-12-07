@@ -41,7 +41,6 @@ public class BlockDisplayTool extends AddonTool {
     private static final int PER_PACKET = 128;
     private static final int PACKETS_PER_FRAME = 2;
     private static final int WARN_COUNT = 5000;
-    private static final long MAX_VOLUME = 2_000_000L;
 
     private boolean onlyVisible = true;
     private boolean removeBlocks = true;
@@ -126,7 +125,7 @@ public class BlockDisplayTool extends AddonTool {
         }
         BlockPos min = selection.min();
         BlockPos max = selection.max();
-        if (volume(min, max) > MAX_VOLUME) {
+        if (volume(min, max) > ToolLimits.maxVolume()) {
             return;
         }
         double scale = Math.clamp(this.scale[0], 0.01f, 1f);
@@ -234,7 +233,7 @@ public class BlockDisplayTool extends AddonTool {
         this.countedBlocks = -1;
         this.countedVisible = -1;
         ClientLevel level = Minecraft.getInstance().level;
-        if (level == null || selection == null || selection.isEmpty() || volume(selection.min(), selection.max()) > MAX_VOLUME) {
+        if (level == null || selection == null || selection.isEmpty() || volume(selection.min(), selection.max()) > ToolLimits.maxVolume()) {
             return;
         }
         int blocks = 0;
@@ -277,8 +276,8 @@ public class BlockDisplayTool extends AddonTool {
         SelectionBuffer selection = Selection.getSelectionBuffer();
         if (selection == null || selection.isEmpty()) {
             ImGui.textWrapped(t("gradient.no_selection"));
-        } else if (volume(selection.min(), selection.max()) > MAX_VOLUME) {
-            ImGui.textWrapped(t("display.too_large"));
+        } else if (volume(selection.min(), selection.max()) > ToolLimits.maxVolume()) {
+            ToolLimits.tooLargeUi(volume(selection.min(), selection.max()));
         } else {
             this.count(selection);
             ImGui.textWrapped(t("display.count", this.countedVisible, this.countedBlocks));

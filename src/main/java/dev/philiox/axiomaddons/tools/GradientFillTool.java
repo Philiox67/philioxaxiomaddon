@@ -61,7 +61,6 @@ public class GradientFillTool extends AddonTool {
     private static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
     private static final int STEPS = 256;
-    private static final long MAX_VOLUME = 4_000_000L;
     // Many candidates, because the filters can drop a lot of them
     private static final int CANDIDATES = 64;
 
@@ -79,6 +78,7 @@ public class GradientFillTool extends AddonTool {
     private int lastFilterVersion = -1;
     private boolean dirty = true;
     private boolean tooLarge = false;
+    private long lastVolume = 0;
 
     @Override
     protected String id() {
@@ -151,7 +151,8 @@ public class GradientFillTool extends AddonTool {
         BlockPos min = selection.min();
         BlockPos max = selection.max();
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > MAX_VOLUME) {
+        this.lastVolume = volume;
+        if (volume > ToolLimits.maxVolume()) {
             this.tooLarge = true;
             return;
         }
@@ -385,7 +386,9 @@ public class GradientFillTool extends AddonTool {
         }
 
         if (this.tooLarge) {
-            ImGui.textWrapped(t("gradient.too_large"));
+            if (ToolLimits.tooLargeUi(this.lastVolume)) {
+                this.dirty = true;
+            }
         } else if (this.lastSelection == null || this.lastSelection.isEmpty()) {
             ImGui.textWrapped(t("gradient.no_selection"));
         } else {

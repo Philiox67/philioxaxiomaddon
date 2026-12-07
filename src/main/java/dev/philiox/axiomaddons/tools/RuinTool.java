@@ -38,7 +38,6 @@ import java.util.concurrent.ThreadLocalRandom;
 public class RuinTool extends AddonTool {
 
     private static final String OVERRIDE_ID = "Philiox Ruins";
-    private static final long MAX_VOLUME = 2_000_000L;
     private static final int RUBBLE_SPREAD = 3;
 
     private final float[] decay = {0.5f};
@@ -58,6 +57,7 @@ public class RuinTool extends AddonTool {
     private int removedCount = 0;
     private int addedCount = 0;
     private boolean tooLarge = false;
+    private long lastVolume = 0;
 
     @Override
     protected String id() {
@@ -191,7 +191,8 @@ public class RuinTool extends AddonTool {
         BlockPos min = selection.min();
         BlockPos max = selection.max();
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > MAX_VOLUME) {
+        this.lastVolume = volume;
+        if (volume > ToolLimits.maxVolume()) {
             this.tooLarge = true;
             return;
         }
@@ -427,7 +428,9 @@ public class RuinTool extends AddonTool {
 
         SelectionBuffer selection = Selection.getSelectionBuffer();
         if (this.tooLarge) {
-            ImGui.textWrapped(t("ruins.too_large"));
+            if (ToolLimits.tooLargeUi(this.lastVolume)) {
+                this.dirty = true;
+            }
         } else if (selection == null || selection.isEmpty()) {
             ImGui.textWrapped(t("gradient.no_selection"));
         } else {

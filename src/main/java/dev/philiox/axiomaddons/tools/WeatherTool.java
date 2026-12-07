@@ -22,8 +22,6 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public class WeatherTool extends LiveEditTool {
 
-    private static final long MAX_VOLUME = 2_000_000L;
-
     private static final String[] MODE_KEYS = {"weather", "effect"};
     private static final String[] COLOUR_KEYS = Fx.colourKeys();
     private static final String[] BELOW_KEYS = {"none", "rain", "snow"};
@@ -90,6 +88,7 @@ public class WeatherTool extends LiveEditTool {
     private SelectionBuffer lastSelection = null;
     private boolean dirty = true;
     private boolean tooLarge = false;
+    private long lastVolume = 0;
     private int particleCount = 0;
 
     @Override
@@ -164,7 +163,8 @@ public class WeatherTool extends LiveEditTool {
         BlockPos min = selection.min();
         BlockPos max = selection.max();
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-        if (volume > MAX_VOLUME) {
+        this.lastVolume = volume;
+        if (volume > ToolLimits.maxVolume()) {
             this.tooLarge = true;
             return;
         }
@@ -268,7 +268,9 @@ public class WeatherTool extends LiveEditTool {
         }
 
         if (this.tooLarge) {
-            ImGui.textWrapped(t("weather.too_large"));
+            if (ToolLimits.tooLargeUi(this.lastVolume)) {
+                this.dirty = true;
+            }
         } else if (this.lastSelection == null || this.lastSelection.isEmpty()) {
             ImGui.textWrapped(t(this.mode[0] == 1 ? "effect.hint" : "weather.hint"));
         } else {

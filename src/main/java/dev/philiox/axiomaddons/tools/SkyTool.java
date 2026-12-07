@@ -49,6 +49,17 @@ public class SkyTool extends SelectionEditTool {
         return "history.sky";
     }
 
+    /** Cost grows with the clouds, not with the volume, so the sky may be huge (1000 x 384 x 1000 and more). */
+    @Override
+    protected long maxVolume() {
+        return 1_000_000_000L;
+    }
+
+    @Override
+    protected String tooLargeKey() {
+        return "sky.too_large";
+    }
+
     @Override
     protected void build(Canvas canvas, SelectionBuffer selection, BlockPos min, BlockPos max) {
         this.sky.style = this.style[0];
@@ -73,16 +84,16 @@ public class SkyTool extends SelectionEditTool {
         ImGuiHelper.separatorWithText(this.name());
         boolean changed = TreeTool.combo("sky.style", this.style, SkyGenerator.STYLE_KEYS, "sky.style.");
         changed |= TreeTool.combo("sky.material", this.material, SkyGenerator.MATERIAL_KEYS, "sky.material.");
-        changed |= ImGui.sliderInt(t("sky.clouds"), this.clouds, 0, 40);
-        changed |= ImGui.sliderInt(t("sky.size"), this.size, 4, 40);
+        changed |= ImGui.sliderInt(t("sky.clouds"), this.clouds, 0, 200);
+        changed |= ImGui.sliderInt(t("sky.size"), this.size, 4, 60);
         changed |= ImGui.sliderFloat(t("sky.puffiness"), this.puffiness, 0.0f, 1.0f, "%.2f");
         if (this.style[0] == SkyGenerator.FANTASY) {
             changed |= TreeTool.combo("effect.colour", this.colour, Fx.colourKeys(), "colour.");
         }
         ImGuiHelper.separatorWithText(t("sky.section.extras"));
-        changed |= ImGui.sliderInt(t("sky.birds"), this.birds, 0, 30);
-        changed |= ImGui.sliderInt(t("sky.islands"), this.islands, 0, 12);
-        changed |= ImGui.sliderInt(t("sky.balloons"), this.balloons, 0, 8);
+        changed |= ImGui.sliderInt(t("sky.birds"), this.birds, 0, 100);
+        changed |= ImGui.sliderInt(t("sky.islands"), this.islands, 0, 40);
+        changed |= ImGui.sliderInt(t("sky.balloons"), this.balloons, 0, 30);
         changed |= TreeTool.combo("sky.celestial", this.celestial, SkyGenerator.CELESTIAL_KEYS, "sky.celestial.");
         if (ImGui.checkbox(t("sky.rainbow"), this.rainbow)) {
             this.rainbow = !this.rainbow;
@@ -124,13 +135,13 @@ public class SkyTool extends SelectionEditTool {
     public void loadSettings(CompoundTag tag) {
         this.style[0] = Math.clamp(tag.getIntOr("Style", SkyGenerator.MIXED), 0, SkyGenerator.STYLE_KEYS.length - 1);
         this.material[0] = Math.clamp(tag.getIntOr("Material", 0), 0, SkyGenerator.MATERIAL_KEYS.length - 1);
-        this.clouds[0] = Math.clamp(tag.getIntOr("Clouds", 8), 0, 40);
-        this.size[0] = Math.clamp(tag.getIntOr("Size", 12), 4, 40);
+        this.clouds[0] = Math.clamp(tag.getIntOr("Clouds", 8), 0, 200);
+        this.size[0] = Math.clamp(tag.getIntOr("Size", 12), 4, 60);
         this.puffiness[0] = tag.getFloatOr("Puffiness", 0.6f);
         this.colour[0] = Math.clamp(tag.getIntOr("Colour", 0), 0, Fx.colourKeys().length - 1);
-        this.birds[0] = Math.clamp(tag.getIntOr("Birds", 4), 0, 30);
-        this.islands[0] = Math.clamp(tag.getIntOr("Islands", 2), 0, 12);
-        this.balloons[0] = Math.clamp(tag.getIntOr("Balloons", 1), 0, 8);
+        this.birds[0] = Math.clamp(tag.getIntOr("Birds", 4), 0, 100);
+        this.islands[0] = Math.clamp(tag.getIntOr("Islands", 2), 0, 40);
+        this.balloons[0] = Math.clamp(tag.getIntOr("Balloons", 1), 0, 30);
         this.celestial[0] = Math.clamp(tag.getIntOr("Celestial", 1), 0, SkyGenerator.CELESTIAL_KEYS.length - 1);
         this.rainbow = tag.getBooleanOr("Rainbow", false);
         this.rain = tag.getBooleanOr("Rain", true);

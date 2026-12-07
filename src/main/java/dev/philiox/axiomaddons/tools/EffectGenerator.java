@@ -213,13 +213,15 @@ public final class EffectGenerator {
             this.fy = EffectGenerator.this.sizeY + margin * 2 + extraUp;
             this.fz = EffectGenerator.this.sizeZ + margin * 2;
             long volume = (long) this.fx * this.fy * this.fz;
-            this.distance = new byte[(int) Math.min(volume, 40_000_000L)];
-            if (volume > 40_000_000L) {
+            // Large selections are fine, only the Java array size is a hard limit
+            this.distance = new byte[(int) Math.min(volume, Integer.MAX_VALUE - 16)];
+            if (volume > Integer.MAX_VALUE - 16) {
                 return;
             }
-            int[] queue = new int[Math.min((int) volume, 8_000_000)];
-            int head = 0;
-            int tail = 0;
+            // Ring buffer: the BFS front is much smaller than the volume
+            int[] queue = new int[(int) Math.min(volume, 32_000_000L)];
+            long head = 0;
+            long tail = 0;
             for (int i = EffectGenerator.this.object.nextSetBit(0); i >= 0; i = EffectGenerator.this.object.nextSetBit(i + 1)) {
                 int z = i % EffectGenerator.this.sizeZ;
                 int rest = i / EffectGenerator.this.sizeZ;
@@ -227,13 +229,13 @@ public final class EffectGenerator {
                 int x = rest / EffectGenerator.this.sizeY;
                 int local = this.local(x + margin, y + margin, z + margin);
                 this.distance[local] = -1;
-                if (tail < queue.length) {
-                    queue[tail++] = local;
+                if (tail - head < queue.length) {
+                    queue[(int) (tail++ % queue.length)] = local;
                 }
             }
             int maxDistance = Math.min(margin + extraUp, 120);
             while (head < tail) {
-                int cell = queue[head++];
+                int cell = queue[(int) (head++ % queue.length)];
                 int z = cell % this.fz;
                 int rest = cell / this.fz;
                 int y = rest % this.fy;
@@ -257,8 +259,8 @@ public final class EffectGenerator {
                         continue;
                     }
                     this.distance[next] = (byte) (d + 1);
-                    if (tail < queue.length) {
-                        queue[tail++] = next;
+                    if (tail - head < queue.length) {
+                        queue[(int) (tail++ % queue.length)] = next;
                     }
                 }
             }

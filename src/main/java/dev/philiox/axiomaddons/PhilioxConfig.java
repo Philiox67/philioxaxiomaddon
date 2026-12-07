@@ -24,6 +24,7 @@ public final class PhilioxConfig {
     private static final String BLOCK_BLACKLIST = "blockBlacklist";
     private static final String FILTER_AXIOM = "filterAxiom";
     private static final String SHAPE_SMOOTHING = "shapeSmoothing";
+    private static final String MAX_VOLUME_MILLIONS = "maxVolumeMillions";
 
     private static Properties properties;
 
@@ -67,6 +68,20 @@ public final class PhilioxConfig {
 
     public static void setShapeSmoothing(boolean smoothing) {
         load().setProperty(SHAPE_SMOOTHING, Boolean.toString(smoothing));
+        save();
+    }
+
+    /** Largest selection for the selection tools, in million blocks. */
+    public static int getMaxVolumeMillions() {
+        try {
+            return Math.clamp(Integer.parseInt(load().getProperty(MAX_VOLUME_MILLIONS, "32").trim()), 1, 500);
+        } catch (NumberFormatException e) {
+            return 32;
+        }
+    }
+
+    public static void setMaxVolumeMillions(int millions) {
+        load().setProperty(MAX_VOLUME_MILLIONS, Integer.toString(Math.clamp(millions, 1, 500)));
         save();
     }
 

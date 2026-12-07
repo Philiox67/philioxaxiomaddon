@@ -1122,5 +1122,8 @@
   "philioxaxiomaddons.portal.fragments": "Floating fragments",
   "philioxaxiomaddons.portal.energy": "Energy streams",
   "philioxaxiomaddons.portal.corruption": "Corrupted ground",
-  "philioxaxiomaddons.portal.ruin": "Ruin"
+  "philioxaxiomaddons.portal.ruin": "Ruin",
+  "philioxaxiomaddons.sky.too_large": "The selection is too large (more than 1 billion blocks).",
+  "philioxaxiomaddons.limit.too_large": "The selection is too large: about %2$s million blocks, the limit is %1$s million. You can raise it here. Very large areas need a lot of memory and some time.",
+  "philioxaxiomaddons.limit.slider": "Limit (million blocks)"
 }

@@ -13,15 +13,24 @@ import net.minecraft.core.BlockPos;
  */
 public abstract class SelectionEditTool extends LiveEditTool {
 
-    private static final long MAX_VOLUME = 2_000_000L;
-
     private SelectionBuffer lastSelection = null;
     protected boolean dirty = true;
     private boolean tooLarge = false;
+    private long lastVolume = 0;
 
     protected abstract void build(Canvas canvas, SelectionBuffer selection, BlockPos min, BlockPos max);
 
     protected abstract String historyKey();
+
+    /** Largest selection in blocks the tool works on. Tools whose work does not grow with the volume allow more. */
+    protected long maxVolume() {
+        return ToolLimits.maxVolume();
+    }
+
+    /** A fixed message for tools with their own limit; null shows the shared limit with its slider. */
+    protected String tooLargeKey() {
+        return null;
+    }
 
     @Override
     public void reset() {
@@ -70,7 +79,8 @@ public abstract class SelectionEditTool extends LiveEditTool {
                 BlockPos min = selection.min();
                 BlockPos max = selection.max();
                 long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
-                if (volume > MAX_VOLUME) {
+                this.lastVolume = volume;
+                if (volume > this.maxVolume()) {
                     this.tooLarge = true;
                 } else {
                     this.build(canvas, selection, min, max);
@@ -90,7 +100,11 @@ public abstract class SelectionEditTool extends LiveEditTool {
             this.dirty = true;
         }
         if (this.tooLarge) {
-            ImGui.textWrapped(t("weather.too_large"));
+            if (this.tooLargeKey() != null) {
+                ImGui.textWrapped(t(this.tooLargeKey()));
+            } else if (ToolLimits.tooLargeUi(this.lastVolume)) {
+                this.dirty = true;
+            }
         } else if (this.lastSelection == null || this.lastSelection.isEmpty()) {
             ImGui.textWrapped(t(hintKey));
         } else {
