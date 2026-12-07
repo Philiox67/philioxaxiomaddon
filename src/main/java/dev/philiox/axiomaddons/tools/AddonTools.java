@@ -40,6 +40,12 @@ public final class AddonTools {
         ToolManager.addTool(new VortexTool());
         ToolManager.addTool(new SkyTool());
         ToolManager.addTool(new PortalTool());
+        ToolManager.addTool(new IslandTool());
+        ToolManager.addTool(new ImageTool());
+        ToolManager.addTool(new FantasyPlantTool());
+        ToolManager.addTool(new AsteroidTool());
+        ToolManager.addTool(new DungeonTool());
+        ToolManager.addTool(new CaveDecoTool());
     }
 
 }

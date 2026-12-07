@@ -51,13 +51,40 @@ public class GradientFillTool extends AddonTool {
     private static final int STYLE_BRICKS = 17;
     private static final int STYLE_CHECKER = 18;
     private static final int STYLE_SCATTER = 19;
+    // Surface patterns for walls and floors, from here on
+    private static final int STYLE_PATTERN_START = 20;
+    private static final int STYLE_HERRINGBONE = 20;
+    private static final int STYLE_CHEVRON = 21;
+    private static final int STYLE_DIAGONAL = 22;
+    private static final int STYLE_HEXAGONS = 23;
+    private static final int STYLE_ARGYLE = 24;
+    private static final int STYLE_TILES = 25;
+    private static final int STYLE_MOSAIC = 26;
+    private static final int STYLE_CRACKS = 27;
+    private static final int STYLE_WOOD = 28;
+    private static final int STYLE_PLASMA = 29;
+    private static final int STYLE_SUNBURST = 30;
+    private static final int STYLE_SQUARES = 31;
+    private static final int STYLE_DOTS = 32;
+    private static final int STYLE_WEAVE = 33;
+    private static final int STYLE_SCALES = 34;
+    private static final int STYLE_TRIANGLES = 35;
+    private static final int STYLE_DISSOLVE = 36;
+    private static final int STYLE_STONEWALL = 37;
+    private static final int STYLE_RIPPLE = 38;
+    private static final int STYLE_STRIPES = 39;
     private static final String[] STYLE_KEYS = {"linear", "smooth", "ease_in", "ease_out", "steps", "mirror", "wave", "repeat", "noise", "pixel",
-        "terrace", "bounce", "zigzag", "spiral", "marble", "cells", "rings", "bricks", "checker", "scatter"};
+        "terrace", "bounce", "zigzag", "spiral", "marble", "cells", "rings", "bricks", "checker", "scatter",
+        "herringbone", "chevron", "diagonal", "hexagons", "argyle", "tiles", "mosaic", "cracks", "wood", "plasma",
+        "sunburst", "squares", "dots", "weave", "scales", "triangles", "dissolve", "stonewall", "ripple", "stripes"};
 
     // Middle and reach of the selection, for the spiral and ring styles
     private double styleCenterX;
     private double styleCenterZ;
     private double styleRadius = 1;
+    private double styleCenterY;
+    // Which axis looks out of the wall or floor: 0 x, 1 y, 2 z (the thinnest side of the selection)
+    private int planeNormal = 1;
     private static final int[][] BAYER = {{0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}};
 
     private static final int STEPS = 256;
@@ -71,6 +98,7 @@ public class GradientFillTool extends AddonTool {
     private final int[] repeats = {4};
     private boolean reverse = false;
     private final float[] dither = {0.25f};
+    private final float[] patternMix = {0.3f};
     private boolean onlyExisting = true;
     private boolean fullBlocksOnly = true;
 
@@ -180,6 +208,11 @@ public class GradientFillTool extends AddonTool {
         this.styleCenterX = (min.getX() + max.getX()) / 2.0;
         this.styleCenterZ = (min.getZ() + max.getZ()) / 2.0;
         this.styleRadius = Math.max(1, 0.5 * Math.max(max.getX() - min.getX(), max.getZ() - min.getZ()));
+        this.styleCenterY = (min.getY() + max.getY()) / 2.0;
+        int extentX = max.getX() - min.getX();
+        int extentY = max.getY() - min.getY();
+        int extentZ = max.getZ() - min.getZ();
+        this.planeNormal = extentY <= extentX && extentY <= extentZ ? 1 : extentX <= extentZ ? 0 : 2;
         double maxRadius = 0.5 * Math.sqrt(sq(max.getX() - min.getX()) + sq(max.getY() - min.getY()) + sq(max.getZ() - min.getZ()));
         Random random = new Random(1234);
         float ditherAmount = this.dither[0];
@@ -267,8 +300,185 @@ public class GradientFillTool extends AddonTool {
             }
             case STYLE_CHECKER -> t + ((Math.floorDiv(x, 2) + Math.floorDiv(y, 2) + Math.floorDiv(z, 2)) % 2 == 0 ? 0.12 : -0.12);
             case STYLE_SCATTER -> cellRandom(x, y, z + 13) < 0.3 ? cellRandom(x + 5, y, z) : t;
+            default -> this.style[0] >= STYLE_PATTERN_START ? this.surfacePattern(t, x, y, z) : t;
+        };
+    }
+
+    /**
+     * Patterns drawn on the surface of the selection: a and b are the two coordinates along the wall or floor.
+     * The pattern value is mixed with the gradient, so the two blocks still fade across the surface.
+     */
+    private double surfacePattern(double t, int x, int y, int z) {
+        int a = this.planeNormal == 0 ? z : x;
+        int b = this.planeNormal == 1 ? z : y;
+        int c = this.planeNormal == 0 ? x : this.planeNormal == 1 ? y : z;
+        double ca = this.planeNormal == 0 ? this.styleCenterZ : this.styleCenterX;
+        double cb = this.planeNormal == 1 ? this.styleCenterZ : this.styleCenterY;
+        int s = Math.max(2, this.repeats[0]);
+        double p = switch (this.style[0]) {
+            case STYLE_HERRINGBONE -> {
+                // Planks of 2s x s, every second column turned
+                int k = Math.max(1, s / 2);
+                int column = Math.floorDiv(a, k);
+                boolean upright = Math.floorMod(column, 2) == 0;
+                int row = upright ? Math.floorDiv(b + column * k, 2 * k) : Math.floorDiv(b + column * k + k, k);
+                double tone = cellRandom(column, row, upright ? 3 : 4);
+                yield 0.2 + tone * 0.6 + (upright ? 0.15 : -0.15);
+            }
+            case STYLE_CHEVRON -> Math.floorMod(b + Math.abs(Math.floorMod(a, 2 * s) - s), 2 * s) < s ? 1 : 0;
+            case STYLE_DIAGONAL -> Math.floorMod(a + b, 2 * s) < s ? 1 : 0;
+            case STYLE_HEXAGONS -> {
+                double size = s * 0.6;
+                double q = (a * Math.sqrt(3) / 3 - b / 3.0) / size;
+                double r = b * 2 / 3.0 / size;
+                double[] hex = hexRound(q, r);
+                double dq = q - hex[0];
+                double dr = r - hex[1];
+                double dist = Math.max(Math.abs(dq), Math.max(Math.abs(dr), Math.abs(dq + dr)));
+                yield dist > 0.42 ? 0 : 0.3 + 0.7 * cellRandom((int) hex[0], (int) hex[1], 11);
+            }
+            case STYLE_ARGYLE -> {
+                int d = Math.abs(Math.floorMod(a, 2 * s) - s) + Math.abs(Math.floorMod(b, 2 * s) - s);
+                boolean line = Math.floorMod(a + b, s) == 0 || Math.floorMod(a - b, s) == 0;
+                yield line ? 0.5 : d < s ? 1 : 0;
+            }
+            case STYLE_TILES -> Math.floorMod(a, s) == 0 || Math.floorMod(b, s) == 0 ? 0
+                : 0.35 + 0.65 * cellRandom(Math.floorDiv(a, s), Math.floorDiv(b, s), 21);
+            case STYLE_MOSAIC -> {
+                double[] v = this.voronoi(a, b, s);
+                yield v[1] - v[0] < 0.7 ? 0 : 0.25 + 0.75 * cellRandom((int) v[3], (int) v[4], 31);
+            }
+            case STYLE_CRACKS -> {
+                double[] v = this.voronoi(a, b, s);
+                yield v[1] - v[0] < 0.9 ? -1 : t;
+            }
+            case STYLE_WOOD -> {
+                double grain = a / (double) s + valueNoise(a / 9.0, b / 40.0, c / 9.0) * 2.5 + valueNoise(a / 3.0, b / 12.0, c) * 0.4;
+                double f = grain - Math.floor(grain);
+                yield f < 0.18 ? 0 : 0.45 + f * 0.5;
+            }
+            case STYLE_PLASMA -> (Math.sin(a / (double) s) + Math.sin(b / (s * 1.3)) + Math.sin((a + b) / (s * 1.7))
+                + Math.sin(Math.hypot(a - ca, b - cb) / s)) / 8 + 0.5;
+            case STYLE_SUNBURST -> {
+                double angle = Math.atan2(b - cb, a - ca) / (2 * Math.PI) + 0.5;
+                yield Math.floorMod((int) Math.floor(angle * s * 2), 2);
+            }
+            case STYLE_SQUARES -> {
+                int m = (int) Math.max(Math.abs(a - ca), Math.abs(b - cb));
+                yield Math.floorMod(Math.floorDiv(m, Math.max(1, s / 2)), 2);
+            }
+            case STYLE_DOTS -> {
+                int row = Math.floorDiv(b, s);
+                int shift = Math.floorMod(row, 2) == 0 ? 0 : s / 2;
+                double fa = Math.floorMod(a + shift, s) - (s - 1) / 2.0;
+                double fb = Math.floorMod(b, s) - (s - 1) / 2.0;
+                yield fa * fa + fb * fb <= s * s * 0.1 ? 1 : 0;
+            }
+            case STYLE_WEAVE -> {
+                int cellA = Math.floorDiv(a, s);
+                int cellB = Math.floorDiv(b, s);
+                boolean upright = Math.floorMod(cellA + cellB, 2) == 0;
+                int strand = upright ? Math.floorMod(a, s) : Math.floorMod(b, s);
+                yield (upright ? 0.75 : 0.25) + (strand == 0 ? -0.25 : 0);
+            }
+            case STYLE_SCALES -> {
+                // Fish scales: every row overlaps the one above, a point shows the top most scale covering it
+                double radius = s / 2.0;
+                int h = Math.max(1, s / 2);
+                int top = Math.floorDiv(b, h) + 2;
+                double value = 0.15;
+                for (int row = top; row >= top - 4; row--) {
+                    double shift = Math.floorMod(row, 2) == 0 ? 0 : radius;
+                    double centreA = Math.floor((a - shift) / s) * s + shift + radius;
+                    double db = row * (double) h - b;
+                    if (db < 0) {
+                        continue;
+                    }
+                    double d = Math.hypot(a + 0.5 - centreA, db) / radius;
+                    if (d <= 1) {
+                        value = d > 0.82 ? 0 : 1 - d * 0.6;
+                        break;
+                    }
+                }
+                yield value;
+            }
+            case STYLE_TRIANGLES -> {
+                int cellA = Math.floorDiv(a, s);
+                int cellB = Math.floorDiv(b, s);
+                boolean upper = Math.floorMod(a, s) + Math.floorMod(b, s) >= s;
+                yield (Math.floorMod(cellA + cellB, 2) == 0) ^ upper ? 1 : 0.2 + 0.3 * cellRandom(cellA, cellB, upper ? 1 : 2);
+            }
+            case STYLE_DISSOLVE -> {
+                // Hard edged blend: noise against the gradient position
+                double n = valueNoise(a / (double) s, b / (double) s, c / (double) s) * 0.7 + valueNoise(a / (s * 0.35), b / (s * 0.35), c) * 0.3;
+                yield n < t ? 1 : 0;
+            }
+            case STYLE_STONEWALL -> {
+                int rowHeight = Math.max(2, s / 2 + 1);
+                int row = Math.floorDiv(b, rowHeight);
+                int offset = (int) (cellRandom(row, 0, 41) * s * 2);
+                int length = Math.max(2, s + (int) (cellRandom(row, 1, 42) * s));
+                boolean mortar = Math.floorMod(b, rowHeight) == 0 || Math.floorMod(a + offset, length) == 0;
+                yield mortar ? 0 : 0.3 + 0.7 * cellRandom(Math.floorDiv(a + offset, length), row, 43);
+            }
+            case STYLE_RIPPLE -> 0.5 + 0.5 * Math.sin(Math.hypot(a - ca, b - cb) / s * Math.PI * 2);
+            case STYLE_STRIPES -> Math.floorMod(Math.floorDiv(a, s), 2);
             default -> t;
         };
+        if (p < 0) {
+            return 0;
+        }
+        if (this.style[0] == STYLE_CRACKS || this.style[0] == STYLE_DISSOLVE) {
+            return p;
+        }
+        double mix = this.patternMix[0];
+        return p * (1 - mix) + t * mix;
+    }
+
+    private static double[] hexRound(double q, double r) {
+        double sx = q;
+        double sz = r;
+        double sy = -sx - sz;
+        double rx = Math.round(sx);
+        double ry = Math.round(sy);
+        double rz = Math.round(sz);
+        double dx = Math.abs(rx - sx);
+        double dy = Math.abs(ry - sy);
+        double dz = Math.abs(rz - sz);
+        if (dx > dy && dx > dz) {
+            rx = -ry - rz;
+        } else if (dy <= dz) {
+            rz = -rx - ry;
+        }
+        return new double[] {rx, rz};
+    }
+
+    /** Distances to the nearest and second nearest jittered point, and the nearest cell (0, cellA, cellB at 2..4). */
+    private double[] voronoi(int a, int b, int s) {
+        int ca = Math.floorDiv(a, s);
+        int cb = Math.floorDiv(b, s);
+        double first = Double.MAX_VALUE;
+        double second = Double.MAX_VALUE;
+        int bestA = 0;
+        int bestB = 0;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                int na = ca + i;
+                int nb = cb + j;
+                double pa = (na + cellRandom(na, nb, 51)) * s;
+                double pb = (nb + cellRandom(na, nb, 52)) * s;
+                double d = Math.hypot(a - pa, b - pb);
+                if (d < first) {
+                    second = first;
+                    first = d;
+                    bestA = na;
+                    bestB = nb;
+                } else if (d < second) {
+                    second = d;
+                }
+            }
+        }
+        return new double[] {first, second, 1, bestA, bestB};
     }
 
     private static double bounce(double t) {
@@ -325,7 +535,7 @@ public class GradientFillTool extends AddonTool {
     private boolean styleUsesRepeats() {
         int s = this.style[0];
         return s == STYLE_STEPS || s == STYLE_WAVE || s == STYLE_REPEAT || s == STYLE_PIXEL || s == STYLE_TERRACE
-            || s == STYLE_ZIGZAG || s == STYLE_SPIRAL || s == STYLE_MARBLE || s == STYLE_RINGS;
+            || s == STYLE_ZIGZAG || s == STYLE_SPIRAL || s == STYLE_MARBLE || s == STYLE_RINGS || s >= STYLE_PATTERN_START;
     }
 
     private static double fraction(int value, int min, int max) {
@@ -364,8 +574,15 @@ public class GradientFillTool extends AddonTool {
         boolean changed = TreeTool.combo("gradient.direction", this.direction, DIRECTION_KEYS, "gradient.direction.");
         changed |= TreeTool.combo("gradient.style", this.style, STYLE_KEYS, "gradient.style.");
         if (this.styleUsesRepeats()) {
-            changed |= ImGui.sliderInt(t(this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL || this.style[0] == STYLE_TERRACE
-                ? "gradient.levels" : "gradient.repeats"), this.repeats, 2, 16);
+            changed |= ImGui.sliderInt(t(this.style[0] >= STYLE_PATTERN_START ? "gradient.pattern_size"
+                : this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL || this.style[0] == STYLE_TERRACE
+                ? "gradient.levels" : "gradient.repeats"), this.repeats, 2, this.style[0] >= STYLE_PATTERN_START ? 32 : 16);
+        }
+        if (this.style[0] >= STYLE_PATTERN_START && this.style[0] != STYLE_CRACKS && this.style[0] != STYLE_DISSOLVE) {
+            changed |= ImGui.sliderFloat(t("gradient.pattern_mix"), this.patternMix, 0.0f, 1.0f, "%.2f");
+        }
+        if (this.style[0] >= STYLE_PATTERN_START) {
+            ImGui.textWrapped(t("gradient.pattern_hint"));
         }
         if (ImGui.checkbox(t("gradient.reverse"), this.reverse)) {
             this.reverse = !this.reverse;
@@ -407,6 +624,7 @@ public class GradientFillTool extends AddonTool {
         tag.putInt("Direction", this.direction[0]);
         tag.putInt("Style", this.style[0]);
         tag.putInt("Repeats", this.repeats[0]);
+        tag.putFloat("PatternMix", this.patternMix[0]);
         tag.putBoolean("Reverse", this.reverse);
         tag.putFloat("Dither", this.dither[0]);
         tag.putBoolean("OnlyExisting", this.onlyExisting);
@@ -417,7 +635,8 @@ public class GradientFillTool extends AddonTool {
     public void loadSettings(CompoundTag tag) {
         this.direction[0] = Math.clamp(tag.getIntOr("Direction", DIRECTION_UP), 0, DIRECTION_KEYS.length - 1);
         this.style[0] = Math.clamp(tag.getIntOr("Style", STYLE_LINEAR), 0, STYLE_KEYS.length - 1);
-        this.repeats[0] = Math.clamp(tag.getIntOr("Repeats", 4), 2, 16);
+        this.repeats[0] = Math.clamp(tag.getIntOr("Repeats", 4), 2, 32);
+        this.patternMix[0] = tag.getFloatOr("PatternMix", 0.3f);
         this.reverse = tag.getBooleanOr("Reverse", false);
         this.dither[0] = tag.getFloatOr("Dither", 0.25f);
         this.onlyExisting = tag.getBooleanOr("OnlyExisting", true);

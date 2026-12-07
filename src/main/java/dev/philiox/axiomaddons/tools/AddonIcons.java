@@ -38,7 +38,13 @@ public final class AddonIcons {
     public static final char VORTEX = BASE + 20;
     public static final char SKY = BASE + 21;
     public static final char PORTAL = BASE + 22;
-    private static final char LAST = PORTAL;
+    public static final char ISLAND = BASE + 23;
+    public static final char IMAGE = BASE + 24;
+    public static final char MUSHROOM = BASE + 25;
+    public static final char ASTEROID = BASE + 26;
+    public static final char DUNGEON = BASE + 27;
+    public static final char COBWEB = BASE + 28;
+    private static final char LAST = COBWEB;
 
     private static ImDrawList list;
     private static float originX;
@@ -89,6 +95,12 @@ public final class AddonIcons {
             case VORTEX -> vortex();
             case SKY -> sky();
             case PORTAL -> portal();
+            case ISLAND -> island();
+            case IMAGE -> image();
+            case MUSHROOM -> mushroom();
+            case ASTEROID -> asteroid();
+            case DUNGEON -> dungeon();
+            case COBWEB -> cobweb();
             default -> {
             }
         }
@@ -351,6 +363,96 @@ public final class AddonIcons {
         }
         rectFilled(0.2f, 0.84f, 0.8f, 0.92f);
         rectFilled(0.08f, 0.92f, 0.92f, 0.98f);
+    }
+
+    private static void island() {
+        // A palm on a mound in the water
+        circleFilled(0.5f, 0.86f, 0.3f);
+        int previous = colour;
+        colour = ImGui.getColorU32(ImGuiCol.WindowBg);
+        rectFilled(0.0f, 0.78f, 1.0f, 1.0f);
+        colour = previous;
+        rectFilled(0.14f, 0.74f, 0.86f, 0.8f);
+        polyline(0.5f, 0.76f, 0.52f, 0.5f, 0.58f, 0.24f);
+        polyline(0.58f, 0.24f, 0.36f, 0.2f, 0.24f, 0.32f);
+        polyline(0.58f, 0.24f, 0.8f, 0.18f, 0.9f, 0.32f);
+        polyline(0.58f, 0.24f, 0.62f, 0.08f);
+        sine(0.92f, 0.03f, 3);
+    }
+
+    private static void image() {
+        // A picture frame with a mountain and a sun
+        rect(0.06f, 0.14f, 0.94f, 0.86f);
+        triangleFilled(0.12f, 0.8f, 0.52f, 0.8f, 0.34f, 0.44f);
+        triangleFilled(0.4f, 0.8f, 0.88f, 0.8f, 0.64f, 0.52f);
+        circleFilled(0.72f, 0.32f, 0.08f);
+    }
+
+    private static void mushroom() {
+        // A big mushroom cap on a stem with spots
+        circleFilled(0.5f, 0.5f, 0.4f);
+        int previous = colour;
+        colour = ImGui.getColorU32(ImGuiCol.WindowBg);
+        rectFilled(0.0f, 0.5f, 1.0f, 1.0f);
+        circleFilled(0.36f, 0.32f, 0.06f);
+        circleFilled(0.62f, 0.24f, 0.05f);
+        colour = previous;
+        rectFilled(0.42f, 0.5f, 0.58f, 0.92f);
+        rectFilled(0.3f, 0.9f, 0.7f, 0.96f);
+    }
+
+    private static void asteroid() {
+        // A rock with craters and a trail
+        circleFilled(0.6f, 0.42f, 0.3f);
+        int previous = colour;
+        colour = ImGui.getColorU32(ImGuiCol.WindowBg);
+        circleFilled(0.52f, 0.34f, 0.07f);
+        circleFilled(0.7f, 0.52f, 0.05f);
+        colour = previous;
+        line(0.06f, 0.94f, 0.36f, 0.64f);
+        line(0.16f, 0.96f, 0.4f, 0.72f);
+        circleFilled(0.2f, 0.3f, 0.05f);
+    }
+
+    private static void dungeon() {
+        // A stone arch with a gate
+        polyline(0.14f, 0.94f, 0.14f, 0.4f);
+        polyline(0.86f, 0.94f, 0.86f, 0.4f);
+        int steps = 16;
+        float previousX = 0.14f;
+        float previousY = 0.4f;
+        for (int i = 1; i <= steps; i++) {
+            double a = Math.PI - i / (double) steps * Math.PI;
+            float px = (float) (0.5 + Math.cos(a) * 0.36);
+            float py = (float) (0.4 - Math.sin(a) * 0.32);
+            line(previousX, previousY, px, py);
+            previousX = px;
+            previousY = py;
+        }
+        line(0.36f, 0.16f, 0.36f, 0.94f);
+        line(0.5f, 0.1f, 0.5f, 0.94f);
+        line(0.64f, 0.16f, 0.64f, 0.94f);
+        line(0.14f, 0.56f, 0.86f, 0.56f);
+        line(0.04f, 0.94f, 0.96f, 0.94f);
+    }
+
+    private static void cobweb() {
+        // Spokes and rings of a spider web in a corner
+        for (int i = 0; i <= 4; i++) {
+            double a = i / 4.0 * Math.PI / 2;
+            line(0.06f, 0.06f, (float) (0.06 + Math.cos(a) * 0.9), (float) (0.06 + Math.sin(a) * 0.9));
+        }
+        for (int ring = 1; ring <= 3; ring++) {
+            float r = ring * 0.26f;
+            for (int i = 0; i < 4; i++) {
+                double a1 = i / 4.0 * Math.PI / 2;
+                double a2 = (i + 1) / 4.0 * Math.PI / 2;
+                line((float) (0.06 + Math.cos(a1) * r), (float) (0.06 + Math.sin(a1) * r),
+                    (float) (0.06 + Math.cos(a2) * r), (float) (0.06 + Math.sin(a2) * r));
+            }
+        }
+        line(0.62f, 0.62f, 0.62f, 0.8f);
+        circleFilled(0.62f, 0.84f, 0.06f);
     }
 
     // ---- Drawing helpers ----
