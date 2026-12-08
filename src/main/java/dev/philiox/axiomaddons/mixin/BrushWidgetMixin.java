@@ -3,6 +3,7 @@ package dev.philiox.axiomaddons.mixin;
 import com.moulberry.axiom.brush_shapes.BrushShape;
 import com.moulberry.axiom.editor.ImGuiHelper;
 import com.moulberry.axiom.editor.widgets.BrushWidget;
+import dev.philiox.axiomaddons.BrushTips;
 import dev.philiox.axiomaddons.ExtraShapes;
 import dev.philiox.axiomaddons.VoxelBrushShape;
 import net.minecraft.nbt.CompoundTag;
@@ -32,6 +33,8 @@ public abstract class BrushWidgetMixin {
     private static final int AXIOM_BRUSH_SHAPES = 8;
     @Unique
     private static final String TAG = "PhilioxBrushShape";
+    @Unique
+    private static final String TIP_TAG = "PhilioxBrushTip";
 
     @Shadow @Final private int[] shape;
     @Shadow @Final private int[] radius;
@@ -50,6 +53,18 @@ public abstract class BrushWidgetMixin {
         return this.shape[0] >= AXIOM_BRUSH_SHAPES && this.shape[0] < AXIOM_BRUSH_SHAPES + ExtraShapes.extraShapeCount();
     }
 
+    /** Brush-only styles (spray, splatter, ...) come after the addon shapes. */
+    @Unique
+    private boolean philiox$isTip() {
+        int first = AXIOM_BRUSH_SHAPES + ExtraShapes.extraShapeCount();
+        return this.shape[0] >= first && this.shape[0] < first + BrushTips.count();
+    }
+
+    @Unique
+    private int philiox$tipIndex() {
+        return this.shape[0] - AXIOM_BRUSH_SHAPES - ExtraShapes.extraShapeCount();
+    }
+
     @Unique
     private int philiox$extraIndex() {
         return ExtraShapes.STAR + this.shape[0] - AXIOM_BRUSH_SHAPES;
@@ -61,10 +76,16 @@ public abstract class BrushWidgetMixin {
             return ImGuiHelper.combo(label, value, names);
         }
         String[] extra = ExtraShapes.extraShapeNames();
-        String[] all = Arrays.copyOf(names, names.length + extra.length);
+        String[] tips = BrushTips.names();
+        String[] all = Arrays.copyOf(names, names.length + extra.length + tips.length);
         System.arraycopy(extra, 0, all, names.length, extra.length);
+        System.arraycopy(tips, 0, all, names.length + extra.length, tips.length);
         boolean changed = ImGuiHelper.combo(label, value, all);
         if (this.philiox$isExtra() && ExtraShapes.displayOptions(this.philiox$extraIndex())) {
+            this.philiox$cachedKey = Long.MIN_VALUE;
+            changed = true;
+        }
+        if (this.philiox$isTip() && BrushTips.displayOptions(this.philiox$tipIndex())) {
             this.philiox$cachedKey = Long.MIN_VALUE;
             changed = true;
         }
@@ -80,7 +101,7 @@ public abstract class BrushWidgetMixin {
 
     @Inject(method = "getBrushShape", at = @At("HEAD"), cancellable = true)
     private void philiox$getBrushShape(CallbackInfoReturnable<BrushShape> cir) {
-        if (this.philiox$isExtra()) {
+        if (this.philiox$isExtra() || this.philiox$isTip()) {
             this.dirty = false;
             cir.setReturnValue(this.philiox$create(0));
         }
@@ -88,21 +109,23 @@ public abstract class BrushWidgetMixin {
 
     @Inject(method = "createBrushShapeWithAdditional", at = @At("HEAD"), cancellable = true)
     private void philiox$createWithAdditional(int additional, CallbackInfoReturnable<BrushShape> cir) {
-        if (this.philiox$isExtra()) {
+        if (this.philiox$isExtra() || this.philiox$isTip()) {
             cir.setReturnValue(this.philiox$create(additional));
         }
     }
 
     @Unique
     private BrushShape philiox$create(int additional) {
-        int shape = this.philiox$extraIndex();
+        boolean tip = this.philiox$isTip();
+        int shape = tip ? 1000 + this.philiox$tipIndex() : this.philiox$extraIndex();
         int sizeXZ = this.radius[0] * 2 + 1 + additional * 2;
         int sizeY = this.height[0] * 2 + 1 + additional * 2;
         long key = ((long) shape << 40) | ((long) sizeXZ << 20) | sizeY;
         if (additional == 0 && key == this.philiox$cachedKey && this.philiox$cached != null) {
             return this.philiox$cached;
         }
-        ExtraShapes.Voxels voxels = ExtraShapes.voxelize(shape, sizeXZ, sizeY, sizeXZ);
+        ExtraShapes.Voxels voxels = tip ? BrushTips.voxelize(this.philiox$tipIndex(), sizeXZ, sizeY)
+            : ExtraShapes.voxelize(shape, sizeXZ, sizeY, sizeXZ);
         BrushShape result = voxels == null ? new VoxelBrushShape(new ExtraShapes.Voxels(0, 0, 0, new java.util.BitSet()))
             : new VoxelBrushShape(voxels);
         if (additional == 0) {
@@ -114,7 +137,7 @@ public abstract class BrushWidgetMixin {
 
     @Inject(method = "writeSettings", at = @At("HEAD"))
     private void philiox$writeHead(CompoundTag tag, CallbackInfo ci) {
-        if (this.philiox$isExtra()) {
+        if (this.philiox$isExtra() || this.philiox$isTip()) {
             this.philiox$swapped = this.shape[0];
             this.shape[0] = 4; // Ellipsoid: saves radius and height
         }
@@ -125,7 +148,11 @@ public abstract class BrushWidgetMixin {
         if (this.philiox$swapped >= 0) {
             this.shape[0] = this.philiox$swapped;
             this.philiox$swapped = -1;
-            tag.putInt(TAG, this.shape[0] - AXIOM_BRUSH_SHAPES);
+            if (this.philiox$isTip()) {
+                tag.putInt(TIP_TAG, this.philiox$tipIndex());
+            } else {
+                tag.putInt(TAG, this.shape[0] - AXIOM_BRUSH_SHAPES);
+            }
         }
     }
 
@@ -134,6 +161,11 @@ public abstract class BrushWidgetMixin {
         int extra = tag.getIntOr(TAG, -1);
         if (extra >= 0 && extra < ExtraShapes.extraShapeCount()) {
             this.shape[0] = AXIOM_BRUSH_SHAPES + extra;
+            this.philiox$cachedKey = Long.MIN_VALUE;
+        }
+        int tip = tag.getIntOr(TIP_TAG, -1);
+        if (tip >= 0 && tip < BrushTips.count()) {
+            this.shape[0] = AXIOM_BRUSH_SHAPES + ExtraShapes.extraShapeCount() + tip;
             this.philiox$cachedKey = Long.MIN_VALUE;
         }
     }
