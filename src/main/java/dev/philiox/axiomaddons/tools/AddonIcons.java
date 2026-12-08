@@ -45,7 +45,17 @@ public final class AddonIcons {
     public static final char DUNGEON = BASE + 27;
     public static final char COBWEB = BASE + 28;
     public static final char CORAL = BASE + 29;
-    private static final char LAST = CORAL;
+    public static final char ROAD = BASE + 30;
+    public static final char RAILS = BASE + 31;
+    public static final char CANYON = BASE + 32;
+    public static final char FARM = BASE + 33;
+    public static final char SKELETON = BASE + 34;
+    public static final char CHAIN = BASE + 35;
+    public static final char WORLD_TREE = BASE + 36;
+    public static final char REPLACE = BASE + 37;
+    public static final char SHADOW = BASE + 38;
+    public static final char CLUTTER = BASE + 39;
+    private static final char LAST = CLUTTER;
 
     private static ImDrawList list;
     private static float originX;
@@ -103,6 +113,16 @@ public final class AddonIcons {
             case DUNGEON -> dungeon();
             case COBWEB -> cobweb();
             case CORAL -> coral();
+            case ROAD -> road();
+            case RAILS -> rails();
+            case CANYON -> canyon();
+            case FARM -> farm();
+            case SKELETON -> skeleton();
+            case CHAIN -> chain();
+            case WORLD_TREE -> worldTree();
+            case REPLACE -> replace();
+            case SHADOW -> shadow();
+            case CLUTTER -> clutter();
             default -> {
             }
         }
@@ -470,6 +490,123 @@ public final class AddonIcons {
         line(0.04f, 0.94f, 0.96f, 0.94f);
         triangleFilled(0.7f, 0.66f, 0.84f, 0.58f, 0.84f, 0.74f);
         triangleFilled(0.84f, 0.66f, 0.96f, 0.58f, 0.96f, 0.74f);
+    }
+
+    private static void road() {
+        // A road running into the distance with a dashed middle line
+        line(0.3f, 0.02f, 0.02f, 0.98f);
+        line(0.7f, 0.02f, 0.98f, 0.98f);
+        rectFilled(0.47f, 0.08f, 0.53f, 0.22f);
+        rectFilled(0.465f, 0.36f, 0.535f, 0.54f);
+        rectFilled(0.46f, 0.7f, 0.54f, 0.94f);
+    }
+
+    private static void rails() {
+        // Track with sleepers curving away
+        line(0.2f, 0.98f, 0.38f, 0.04f);
+        line(0.8f, 0.98f, 0.62f, 0.04f);
+        for (int i = 0; i < 5; i++) {
+            float y = 0.12f + i * 0.2f;
+            float left = 0.38f - (y - 0.04f) / 0.94f * 0.18f;
+            line(left - 0.06f, y, 1 - left + 0.06f, y);
+        }
+    }
+
+    private static void canyon() {
+        // Two cliffs with layers and a river between
+        quadFilled(0.0f, 0.2f, 0.36f, 0.2f, 0.44f, 0.98f, 0.0f, 0.98f);
+        quadFilled(1.0f, 0.3f, 0.66f, 0.3f, 0.58f, 0.98f, 1.0f, 0.98f);
+        list.addLine(x(0.0f), y(0.45f), x(0.39f), y(0.45f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+        list.addLine(x(0.0f), y(0.7f), x(0.41f), y(0.7f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+        list.addLine(x(0.63f), y(0.55f), x(1.0f), y(0.55f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+        list.addLine(x(0.61f), y(0.8f), x(1.0f), y(0.8f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+        dot(0.51f, 0.9f, 0.3f, 0.6f, 1.0f, 1.0f);
+    }
+
+    private static void farm() {
+        // Rows of crops over furrows
+        for (int i = 0; i < 3; i++) {
+            float x0 = 0.12f + i * 0.32f;
+            line(x0 + 0.08f, 0.95f, x0 + 0.08f, 0.45f);
+            polyline(x0 + 0.08f, 0.62f, x0 - 0.02f, 0.5f);
+            polyline(x0 + 0.08f, 0.55f, x0 + 0.18f, 0.43f);
+            circleFilled(x0 + 0.08f, 0.38f, 0.07f);
+        }
+        line(0.0f, 0.95f, 1.0f, 0.95f);
+        circle(0.82f, 0.14f, 0.1f);
+    }
+
+    private static void skeleton() {
+        // Spine with ribs and a skull
+        polyline(0.05f, 0.75f, 0.3f, 0.55f, 0.6f, 0.5f, 0.78f, 0.36f);
+        for (int i = 0; i < 4; i++) {
+            float x0 = 0.3f + i * 0.09f;
+            float y0 = 0.55f - i * 0.015f;
+            polyline(x0, y0, x0 - 0.04f, y0 + 0.2f, x0 + 0.02f, y0 + 0.36f);
+        }
+        circleFilled(0.84f, 0.28f, 0.13f);
+        list.addCircleFilled(x(0.87f), y(0.26f), 0.035f * size, ImGui.getColorU32(0, 0, 0, 0.8f));
+        line(0.3f, 0.55f, 0.24f, 0.98f);
+        line(0.62f, 0.5f, 0.68f, 0.98f);
+    }
+
+    private static void chain() {
+        // Hanging chain between two islands
+        triangleFilled(0.0f, 0.2f, 0.26f, 0.2f, 0.13f, 0.45f);
+        triangleFilled(0.74f, 0.2f, 1.0f, 0.2f, 0.87f, 0.45f);
+        float px = 0.2f;
+        float py = 0.22f;
+        for (int i = 1; i <= 6; i++) {
+            float t = i / 6.0f;
+            float cx = 0.2f + 0.6f * t;
+            float cy = 0.22f + 0.5f * 4 * t * (1 - t) * 0.6f;
+            circle((px + cx) / 2, (py + cy) / 2, 0.055f);
+            px = cx;
+            py = cy;
+        }
+    }
+
+    private static void worldTree() {
+        // Huge trunk with roots and a wide crown
+        quadFilled(0.42f, 0.42f, 0.58f, 0.42f, 0.66f, 0.92f, 0.34f, 0.92f);
+        polyline(0.36f, 0.88f, 0.16f, 0.94f, 0.04f, 0.99f);
+        polyline(0.64f, 0.88f, 0.84f, 0.94f, 0.96f, 0.99f);
+        circleFilled(0.5f, 0.24f, 0.2f);
+        circleFilled(0.24f, 0.32f, 0.17f);
+        circleFilled(0.76f, 0.32f, 0.17f);
+        circleFilled(0.36f, 0.14f, 0.14f);
+        circleFilled(0.64f, 0.14f, 0.14f);
+    }
+
+    private static void replace() {
+        // Two blocks with arrows between them
+        rect(0.04f, 0.08f, 0.38f, 0.42f);
+        rectFilled(0.62f, 0.58f, 0.96f, 0.92f);
+        polyline(0.24f, 0.52f, 0.24f, 0.76f, 0.5f, 0.76f);
+        triangleFilled(0.5f, 0.68f, 0.5f, 0.84f, 0.6f, 0.76f);
+        polyline(0.78f, 0.48f, 0.78f, 0.24f, 0.52f, 0.24f);
+        triangleFilled(0.52f, 0.16f, 0.52f, 0.32f, 0.42f, 0.24f);
+    }
+
+    private static void shadow() {
+        // Sun casting a shadow from a block
+        circleFilled(0.2f, 0.2f, 0.12f);
+        rect(0.4f, 0.42f, 0.7f, 0.72f);
+        list.addQuadFilled(x(0.7f), y(0.72f), x(0.4f), y(0.72f), x(0.66f), y(0.98f), x(0.98f), y(0.98f),
+            ImGui.getColorU32(0, 0, 0, 0.55f));
+        line(0.4f, 0.72f, 0.66f, 0.98f);
+        line(0.7f, 0.72f, 0.98f, 0.98f);
+    }
+
+    private static void clutter() {
+        // A barrel, a stone and a mushroom on the ground
+        rect(0.06f, 0.42f, 0.38f, 0.92f);
+        line(0.06f, 0.58f, 0.38f, 0.58f);
+        line(0.06f, 0.76f, 0.38f, 0.76f);
+        circleFilled(0.6f, 0.86f, 0.08f);
+        rectFilled(0.8f, 0.7f, 0.86f, 0.92f);
+        circleFilled(0.83f, 0.66f, 0.12f);
+        line(0.0f, 0.94f, 1.0f, 0.94f);
     }
 
     // ---- Drawing helpers ----

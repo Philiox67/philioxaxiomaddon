@@ -29,7 +29,8 @@ public class GradientFillTool extends AddonTool {
     private static final int DIRECTION_X = 1;
     private static final int DIRECTION_Z = 2;
     private static final int DIRECTION_RADIAL = 3;
-    private static final String[] DIRECTION_KEYS = {"up", "x", "z", "radial"};
+    private static final int DIRECTION_CURVE = 4;
+    private static final String[] DIRECTION_KEYS = {"up", "x", "z", "radial", "curve"};
 
     private static final int STYLE_LINEAR = 0;
     private static final int STYLE_SMOOTH = 1;
@@ -145,6 +146,9 @@ public class GradientFillTool extends AddonTool {
     private boolean fullBlocksOnly = true;
 
     private SelectionBuffer lastSelection = null;
+    /** Points of the curve the gradient follows, in the curve direction. */
+    private final java.util.List<PathEditTool.Point> curvePoints = new java.util.ArrayList<>();
+    private CurveIndex curveIndex = null;
     private int lastFilterVersion = -1;
     private boolean dirty = true;
     private boolean tooLarge = false;
@@ -174,6 +178,26 @@ public class GradientFillTool extends AddonTool {
 
     @Override
     public UserAction.ActionResult callAction(UserAction action, Object data) {
+        if (this.direction[0] == DIRECTION_CURVE) {
+            if (action == UserAction.RIGHT_MOUSE) {
+                com.moulberry.axiom.RayCaster.RaycastResult hit = raycast();
+                if (hit != null) {
+                    this.curvePoints.add(new PathEditTool.Point(hit.blockPos(), hit.direction()));
+                    this.dirty = true;
+                }
+                return UserAction.ActionResult.USED_STOP;
+            }
+            if (action == UserAction.DELETE && !this.curvePoints.isEmpty()) {
+                this.curvePoints.removeLast();
+                this.dirty = true;
+                return UserAction.ActionResult.USED_STOP;
+            }
+            if (action == UserAction.ESCAPE && !this.curvePoints.isEmpty()) {
+                this.curvePoints.clear();
+                this.dirty = true;
+                return UserAction.ActionResult.USED_STOP;
+            }
+        }
         if (action == UserAction.ENTER && !this.preview.isEmpty()) {
             this.apply();
             return UserAction.ActionResult.USED_STOP;
@@ -203,6 +227,15 @@ public class GradientFillTool extends AddonTool {
             this.dirty = false;
             this.preview.clear();
             this.compute(selection);
+        }
+        if (this.direction[0] == DIRECTION_CURVE) {
+            for (PathEditTool.Point point : this.curvePoints) {
+                Tool.renderRaycastOverlay(rc, point.pos());
+            }
+            com.moulberry.axiom.RayCaster.RaycastResult hit = raycast();
+            if (hit != null) {
+                Tool.renderRaycastOverlay(rc, hit.blockPos());
+            }
         }
         this.renderPreview(rc);
     }
@@ -259,6 +292,13 @@ public class GradientFillTool extends AddonTool {
             : this.planeNormal == 0 ? Math.max(extentZ, extentY) : Math.max(extentX, extentY)));
         this.planeMaxB = this.planeNormal == 1 ? max.getZ() : max.getY();
         double maxRadius = 0.5 * Math.sqrt(sq(max.getX() - min.getX()) + sq(max.getY() - min.getY()) + sq(max.getZ() - min.getZ()));
+        this.curveIndex = null;
+        if (this.direction[0] == DIRECTION_CURVE) {
+            if (this.curvePoints.size() < 2) {
+                return;
+            }
+            this.curveIndex = new CurveIndex(PathEditTool.curve(this.curvePoints, 0.5));
+        }
         Random random = new Random(1234);
         float ditherAmount = this.dither[0];
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
@@ -275,6 +315,7 @@ public class GradientFillTool extends AddonTool {
                     double t = switch (this.direction[0]) {
                         case DIRECTION_X -> fraction(x, min.getX(), max.getX());
                         case DIRECTION_Z -> fraction(z, min.getZ(), max.getZ());
+                        case DIRECTION_CURVE -> this.curveIndex.position(x + 0.5, y + 0.5, z + 0.5);
                         case DIRECTION_RADIAL -> maxRadius <= 0 ? 0 : Math.sqrt(sq(x - center.getX()) + sq(y - center.getY()) + sq(z - center.getZ())) / maxRadius;
                         default -> fraction(y, min.getY(), max.getY());
                     };
@@ -753,6 +794,21 @@ public class GradientFillTool extends AddonTool {
         }
 
         boolean changed = TreeTool.combo("gradient.direction", this.direction, DIRECTION_KEYS, "gradient.direction.");
+        if (this.direction[0] == DIRECTION_CURVE) {
+            ImGui.textWrapped(t("gradient.curve_hint"));
+            ImGui.text(t("path.points", this.curvePoints.size()));
+            if (!this.curvePoints.isEmpty()) {
+                if (ImGui.button(t("path.undo_point"))) {
+                    this.curvePoints.removeLast();
+                    changed = true;
+                }
+                ImGui.sameLine();
+                if (ImGui.button(t("gradient.curve_clear"))) {
+                    this.curvePoints.clear();
+                    changed = true;
+                }
+            }
+        }
         changed |= GradientStylePicker.draw(this.style, STYLE_KEYS, STYLE_CATEGORIES, this::previewValue,
             this.blockA.getBlock().defaultMapColor().col, this.blockB.getBlock().defaultMapColor().col);
         if (this.styleUsesRepeats()) {
@@ -824,6 +880,78 @@ public class GradientFillTool extends AddonTool {
         this.onlyExisting = tag.getBooleanOr("OnlyExisting", true);
         this.fullBlocksOnly = tag.getBooleanOr("FullBlocksOnly", true);
         this.dirty = true;
+    }
+
+    /**
+     * Finds how far along the curve the nearest curve point is, 0 at the first clicked point and 1 at the last.
+     * The samples are sorted into cells of 8 blocks; cells that cannot be closer than the best hit so far are
+     * skipped, and the search starts from the last block's hit, which is almost always close already.
+     */
+    private static final class CurveIndex {
+        private static final int CELL = 8;
+        private final java.util.List<double[]> samples;
+        private final double[] along;
+        private final double total;
+        private final int[][] cellBoxes;
+        private final it.unimi.dsi.fastutil.ints.IntArrayList[] cellSamples;
+        private int lastBest = 0;
+
+        CurveIndex(java.util.List<double[]> samples) {
+            this.samples = samples;
+            this.along = Build.arcLengths(samples);
+            this.total = Math.max(1e-6, this.along[this.along.length - 1]);
+            it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<it.unimi.dsi.fastutil.ints.IntArrayList> cells =
+                new it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap<>();
+            for (int i = 0; i < samples.size(); i++) {
+                double[] p = samples.get(i);
+                long key = BlockPos.asLong(Math.floorDiv((int) Math.floor(p[0]), CELL), Math.floorDiv((int) Math.floor(p[1]), CELL),
+                    Math.floorDiv((int) Math.floor(p[2]), CELL));
+                it.unimi.dsi.fastutil.ints.IntArrayList list = cells.get(key);
+                if (list == null) {
+                    list = new it.unimi.dsi.fastutil.ints.IntArrayList();
+                    cells.put(key, list);
+                }
+                list.add(i);
+            }
+            this.cellBoxes = new int[cells.size()][];
+            this.cellSamples = new it.unimi.dsi.fastutil.ints.IntArrayList[cells.size()];
+            int n = 0;
+            for (it.unimi.dsi.fastutil.longs.Long2ObjectMap.Entry<it.unimi.dsi.fastutil.ints.IntArrayList> e : cells.long2ObjectEntrySet()) {
+                long key = e.getLongKey();
+                this.cellBoxes[n] = new int[] {BlockPos.getX(key) * CELL, BlockPos.getY(key) * CELL, BlockPos.getZ(key) * CELL};
+                this.cellSamples[n] = e.getValue();
+                n++;
+            }
+        }
+
+        private static double gap(double v, int min) {
+            return v < min ? min - v : v > min + CELL ? v - min - CELL : 0;
+        }
+
+        double position(double x, double y, double z) {
+            double[] start = this.samples.get(this.lastBest);
+            double best = sq(start[0] - x) + sq(start[1] - y) + sq(start[2] - z);
+            int bestIndex = this.lastBest;
+            for (int c = 0; c < this.cellBoxes.length; c++) {
+                int[] box = this.cellBoxes[c];
+                double lower = sq(gap(x, box[0])) + sq(gap(y, box[1])) + sq(gap(z, box[2]));
+                if (lower >= best) {
+                    continue;
+                }
+                it.unimi.dsi.fastutil.ints.IntArrayList list = this.cellSamples[c];
+                for (int k = 0; k < list.size(); k++) {
+                    int i = list.getInt(k);
+                    double[] p = this.samples.get(i);
+                    double d = sq(p[0] - x) + sq(p[1] - y) + sq(p[2] - z);
+                    if (d < best) {
+                        best = d;
+                        bestIndex = i;
+                    }
+                }
+            }
+            this.lastBest = bestIndex;
+            return this.along[bestIndex] / this.total;
+        }
     }
 
 }
