@@ -83,7 +83,7 @@ public class AsteroidTool extends PointEditTool {
         }
         changed |= ImGui.sliderInt(t("asteroids.dust"), this.dust, 0, 1000);
         changed |= ImGui.sliderInt(t("asteroids.trails"), this.trails, 0, 20);
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed);
     }
 

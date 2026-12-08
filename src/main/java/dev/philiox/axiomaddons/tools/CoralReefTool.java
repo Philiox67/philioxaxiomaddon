@@ -70,7 +70,7 @@ public class CoralReefTool extends SelectionEditTool {
         changed |= ImGui.sliderFloat(t("coral_reef.pickles"), this.pickles, 0.0f, 1.0f, "%.2f");
         changed |= ImGui.sliderFloat(t("coral_reef.floor"), this.floor, 0.0f, 1.0f, "%.2f");
         changed |= ImGui.sliderInt(t("coral_reef.bubbles"), this.bubbles, 0, 50);
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed, "coral_reef.hint");
     }
 

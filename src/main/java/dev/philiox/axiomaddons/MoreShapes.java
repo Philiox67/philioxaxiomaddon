@@ -185,7 +185,7 @@ final class MoreShapes {
         ImGuiHelper.separatorWithText(t("shape.crystal"));
         boolean changed = ImGui.sliderInt(t("crystal.count"), crystalCount, 1, 9);
         changed |= ImGui.sliderFloat(t("crystal.tip"), crystalTip, 0.05f, 0.7f, "%.2f");
-        changed |= ImGui.sliderInt(t("crystal.variant"), crystalVariant, 1, 50);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("crystal.variant"), crystalVariant, 1, 50);
         return changed;
     }
 

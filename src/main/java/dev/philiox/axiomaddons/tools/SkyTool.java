@@ -108,7 +108,7 @@ public class SkyTool extends SelectionEditTool {
             this.lightning = !this.lightning;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed, "sky.hint");
     }
 

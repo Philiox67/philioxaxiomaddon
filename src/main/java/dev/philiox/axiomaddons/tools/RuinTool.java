@@ -416,7 +416,7 @@ public class RuinTool extends AddonTool {
             this.breakFragile = !this.breakFragile;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("wave.variant"), this.variant, 1, 100);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("wave.variant"), this.variant, 1, 100);
         if (ImGui.button(t("tree.reroll"))) {
             this.variant[0] = ThreadLocalRandom.current().nextInt(1, 101);
             changed = true;

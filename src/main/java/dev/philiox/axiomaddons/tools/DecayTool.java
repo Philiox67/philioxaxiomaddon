@@ -399,7 +399,7 @@ public class DecayTool extends SelectionEditTool {
             this.cobwebs = !this.cobwebs;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         if (ImGui.button(t("tree.reroll"))) {
             this.variant[0] = ThreadLocalRandom.current().nextInt(1, 100);
             changed = true;

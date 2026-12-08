@@ -72,7 +72,7 @@ public class FantasyPlantTool extends PointEditTool {
         if (this.count[0] > 1) {
             changed |= ImGui.sliderInt(t("plants.spread"), this.spread, 4, 80);
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed);
     }
 

@@ -322,7 +322,7 @@ public class OceanPainterTool extends AddonTool {
         ImGui.sliderFloat(t("ocean.cross_sea"), this.crossSea, 0.0f, 1.0f, "%.2f");
         ImGui.sliderFloat(t("wave.chop"), this.chop, 0.0f, 1.0f, "%.2f");
         ImGui.sliderFloat(t("wave.foam"), this.foam, 0.0f, 1.0f, "%.2f");
-        ImGui.sliderInt(t("wave.variant"), this.variant, 1, 100);
+        dev.philiox.axiomaddons.Dice.slider(t("wave.variant"), this.variant, 1, 100);
 
         ImGuiHelper.separatorWithText(t("ocean.section.shore"));
         ImGui.sliderInt(t("ocean.shore_fade"), this.shoreFade, 0, 24);

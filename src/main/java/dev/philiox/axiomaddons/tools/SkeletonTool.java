@@ -517,7 +517,7 @@ public class SkeletonTool extends PointEditTool {
             this.wings = !this.wings;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t("skeleton.hint"));
         this.footer(changed);
     }

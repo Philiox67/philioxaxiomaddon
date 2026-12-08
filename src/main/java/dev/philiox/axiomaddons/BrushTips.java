@@ -111,7 +111,7 @@ public final class BrushTips {
             }
         }
         if (tip != SOFT_EDGE && tip != STRIPES && tip != CHECKER && tip != SHELL) {
-            changed |= ImGui.sliderInt(t("variant"), variant, 1, 99);
+            changed |= dev.philiox.axiomaddons.Dice.slider(t("variant"), variant, 1, 99);
         }
         return changed;
     }

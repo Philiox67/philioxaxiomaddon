@@ -74,7 +74,7 @@ public class IslandTool extends PointEditTool {
         }
         changed |= ImGui.sliderFloat(t("island.vegetation"), this.vegetation, 0.0f, 1.0f, "%.2f");
         changed |= ImGui.sliderFloat(t("island.rocks"), this.rocks, 0.0f, 1.0f, "%.2f");
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t(floating ? "island.hint_floating" : "island.hint"));
         this.footer(changed);
     }

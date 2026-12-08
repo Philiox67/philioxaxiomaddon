@@ -66,6 +66,10 @@ final class ShapePack {
     }
 
     static boolean slider(String key, int[] value, int min, int max) {
+        // Variant sliders get the dice button
+        if (key.endsWith(".variant")) {
+            return Dice.slider(t(key), value, min, max);
+        }
         return ImGui.sliderInt(t(key), value, min, max);
     }
 

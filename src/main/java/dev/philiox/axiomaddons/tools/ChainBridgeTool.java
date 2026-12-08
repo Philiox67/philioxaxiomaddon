@@ -349,7 +349,7 @@ public class ChainBridgeTool extends PathEditTool {
             this.anchors = !this.anchors;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t("chain.hint"));
         this.footer(changed);
     }

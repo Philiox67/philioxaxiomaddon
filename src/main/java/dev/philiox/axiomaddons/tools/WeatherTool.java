@@ -258,7 +258,7 @@ public class WeatherTool extends LiveEditTool {
         } else {
             changed |= this.weatherOptions();
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         if (ImGui.checkbox(t("live.preview"), this.livePreview)) {
             this.livePreview = !this.livePreview;
             changed = true;

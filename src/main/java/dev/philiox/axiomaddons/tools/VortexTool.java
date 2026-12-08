@@ -301,7 +301,7 @@ public class VortexTool extends PointEditTool {
         if (this.type[0] == VORTEX) {
             changed |= TreeTool.combo("effect.colour", this.colour, Fx.colourKeys(), "colour.");
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         if (this.type[0] == WHIRLPOOL) {
             ImGui.textWrapped(t("vortex.whirlpool_hint"));
         }

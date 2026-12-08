@@ -351,7 +351,7 @@ public class RoadTool extends PathEditTool {
         if (natural(this.style[0])) {
             changed |= ImGui.sliderFloat(t("road.roughness"), this.roughness, 0.0f, 1.0f, "%.2f");
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t(this.style[0] == BOARDWALK ? "road.hint_boardwalk" : "road.hint"));
         this.footer(changed);
     }

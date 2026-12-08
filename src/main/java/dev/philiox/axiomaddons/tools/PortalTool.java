@@ -119,7 +119,7 @@ public class PortalTool extends PointEditTool {
         changed |= ImGui.sliderInt(t("portal.energy"), this.energy, 0, 100);
         changed |= ImGui.sliderInt(t("portal.corruption"), this.corruption, 0, 40);
         changed |= ImGui.sliderFloat(t("portal.ruin"), this.ruin, 0.0f, 1.0f, "%.2f");
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed);
     }
 

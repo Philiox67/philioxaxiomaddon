@@ -251,7 +251,7 @@ public class MountainTool extends PathEditTool {
             this.vegetation = !this.vegetation;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t("mountain.hint"));
         this.footer(changed);
     }

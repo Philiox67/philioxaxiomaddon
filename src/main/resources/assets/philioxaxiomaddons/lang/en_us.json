@@ -1625,5 +1625,10 @@
   "philioxaxiomaddons.brush_tip.scale": "Scale",
   "philioxaxiomaddons.brush_tip.length": "Length",
   "philioxaxiomaddons.brush_tip.cube_size": "Cube size",
-  "philioxaxiomaddons.brush_tip.variant": "Variant"
+  "philioxaxiomaddons.brush_tip.variant": "Variant",
+
+  "philioxaxiomaddons.dice.roll": "Roll",
+  "philioxaxiomaddons.dice.back": "Back",
+  "philioxaxiomaddons.dice.roll_tooltip": "Pick a new random variant",
+  "philioxaxiomaddons.dice.back_tooltip": "Back to the last variant (%s stored)"
 }

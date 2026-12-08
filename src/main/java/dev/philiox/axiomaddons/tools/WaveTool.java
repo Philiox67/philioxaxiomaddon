@@ -173,7 +173,7 @@ public class WaveTool extends AddonTool {
         changed |= ImGui.sliderFloat(t("wave.variation"), this.variation, 0.0f, 0.6f, "%.2f");
         changed |= ImGui.sliderFloat(t("wave.chop"), this.chop, 0.0f, 1.0f, "%.2f");
         changed |= ImGui.sliderFloat(t("wave.foam"), this.foam, 0.0f, 1.0f, "%.2f");
-        changed |= ImGui.sliderInt(t("wave.variant"), this.variant, 1, 100);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("wave.variant"), this.variant, 1, 100);
         if (ImGui.button(t("tree.reroll"))) {
             this.variant[0] = ThreadLocalRandom.current().nextInt(1, 101);
             changed = true;

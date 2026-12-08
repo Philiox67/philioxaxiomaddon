@@ -254,7 +254,7 @@ public class CanyonTool extends SelectionEditTool {
                 changed = true;
             }
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed, this.mode[0] == STRATA ? "canyon.hint_strata" : "canyon.hint");
     }
 

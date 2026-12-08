@@ -1625,5 +1625,10 @@
   "philioxaxiomaddons.brush_tip.scale": "Maßstab",
   "philioxaxiomaddons.brush_tip.length": "Länge",
   "philioxaxiomaddons.brush_tip.cube_size": "Würfelgröße",
-  "philioxaxiomaddons.brush_tip.variant": "Variante"
+  "philioxaxiomaddons.brush_tip.variant": "Variante",
+
+  "philioxaxiomaddons.dice.roll": "Würfeln",
+  "philioxaxiomaddons.dice.back": "Zurück",
+  "philioxaxiomaddons.dice.roll_tooltip": "Eine neue zufällige Variante wählen",
+  "philioxaxiomaddons.dice.back_tooltip": "Zurück zur letzten Variante (%s gespeichert)"
 }

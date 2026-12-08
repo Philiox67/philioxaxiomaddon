@@ -413,7 +413,7 @@ public class WorldTreeTool extends PointEditTool {
                 changed = true;
             }
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t("world_tree.hint"));
         this.footer(changed);
     }

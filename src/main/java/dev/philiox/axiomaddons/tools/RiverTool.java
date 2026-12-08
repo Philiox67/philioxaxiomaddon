@@ -361,7 +361,7 @@ public class RiverTool extends PathEditTool {
             this.waterfallEffects = !this.waterfallEffects;
             changed = true;
         }
-        changed |= ImGui.sliderInt(t("weather.variant"), this.variant, 1, 99);
+        changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         ImGui.textWrapped(t("river.hint"));
         this.footer(changed);
     }
