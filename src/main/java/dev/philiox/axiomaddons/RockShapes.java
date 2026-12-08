@@ -17,7 +17,7 @@ import static dev.philiox.axiomaddons.SweetShapes.hash;
 import static dev.philiox.axiomaddons.SweetShapes.toggle;
 
 /**
- * Fifteen rock forms for building rocky mountains: Boulder, Cliff Face, Rock Spire, Mesa, Layered Rock, Jagged Peak,
+ * Rock forms for building rocky mountains: Boulder, Cliff Face, Rock Spire, Mesa, Layered Rock, Jagged Peak,
  * Mountain Ridge, Rock Arch, Overhang, Crag, Tor, Scree Pile, Sea Stack, Hoodoo and Volcano.
  *
  * They share one set of options (roughness, detail size in blocks, variant, stone palette, moss and snow on top),
@@ -660,6 +660,415 @@ final class RockShapes {
                 return ny <= rim - 0.25;
             }
             return false;
+        }
+    }
+
+    // ---- Stacked stones in other styles, kept apart so the indices of the 15 above stay the same ----
+
+    static List<PackShape> stacked() {
+        return List.of(new SlabStack(), new Cairn(), new BlockStack(), new LeaningStack(), new BoulderPile(),
+            new StackedRidge(), new TorCluster(), new BasaltStack());
+    }
+
+    /**
+     * One stone of a stack: a rounded box turned around the vertical axis. Power 2 is an egg, 4 a pillow, 10 and
+     * more almost a box. Sizes are half widths in normalized coordinates.
+     */
+    static boolean stone(Ctx c, double nx, double ny, double nz, double cx, double cy, double cz,
+                         double a, double b, double d, double angle, double power, int k) {
+        double dx = nx - cx;
+        double dy = ny - cy;
+        double dz = nz - cz;
+        double reach = Math.max(a, d) * 1.6;
+        if (Math.abs(dy) > b * 1.6 || dx * dx + dz * dz > reach * reach) {
+            return false;
+        }
+        double cos = Math.cos(angle);
+        double sin = Math.sin(angle);
+        double lx = dx * cos - dz * sin;
+        double lz = dx * sin + dz * cos;
+        double v = Math.pow(Math.abs(lx) / a, power) + Math.pow(Math.abs(dy) / b, power) + Math.pow(Math.abs(lz) / d, power);
+        return v <= 1 + c.rough * 0.4 * c.fine(nx, ny, nz, k);
+    }
+
+    /**
+     * A tower of stones from the ground up to top (normalized y), centred on cx/cz with the given radius.
+     * Stones get smaller and shift a little on the way up, like the Tor.
+     */
+    static boolean tower(Ctx c, double nx, double ny, double nz, double cx, double cz, double rx, double rz,
+                         double top, int count, double power, int k) {
+        if (ny > top + 0.3) {
+            return false;
+        }
+        double level = (top + 1) / count;
+        for (int i = 0; i < count; i++) {
+            double cy = -1 + level * (i + 0.5);
+            double shrink = 1 - i * 0.45 / count;
+            double ox = cx + (hash(i, 11 + k, c.seed) - 0.5) * rx * 0.6;
+            double oz = cz + (hash(i, 12 + k, c.seed) - 0.5) * rz * 0.6;
+            double a = rx * (0.75 + hash(i, 13 + k, c.seed) * 0.25) * shrink;
+            double d = rz * (0.75 + hash(i, 14 + k, c.seed) * 0.25) * shrink;
+            double angle = hash(i, 15 + k, c.seed) * Math.PI;
+            if (stone(c, nx, ny, nz, ox, cy, oz, a, level * 0.56, d, angle, power, 25 + k + i)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---- 16 Slab Stack: thin flat flagstones piled up ----
+
+    static final class SlabStack extends Rock {
+        final int[] stones = {7};
+
+        public String key() {
+            return "slab_stack";
+        }
+
+        float[] size() {
+            return new float[] {17, 17, 17};
+        }
+
+        int defaultPalette() {
+            return 6;
+        }
+
+        boolean options(boolean[] changed) {
+            return slider("rock.stones", this.stones, 3, 14);
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double level = 2.0 / count;
+            for (int i = 0; i < count; i++) {
+                double cy = -1 + level * (i + 0.5);
+                double shrink = 1 - i * 0.4 / count;
+                double ox = (hash(i, 31, c.seed) - 0.5) * 0.35;
+                double oz = (hash(i, 32, c.seed) - 0.5) * 0.35;
+                double a = (0.65 + hash(i, 33, c.seed) * 0.3) * shrink;
+                double d = (0.5 + hash(i, 34, c.seed) * 0.35) * shrink;
+                double angle = hash(i, 35, c.seed) * Math.PI;
+                if (stone(c, nx, ny, nz, ox, cy, oz, a, level * 0.54, d, angle, 6, 40 + i)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 17 Cairn: smooth round pebbles balanced on each other ----
+
+    static final class Cairn extends Rock {
+        final int[] stones = {6};
+
+        public String key() {
+            return "cairn";
+        }
+
+        float[] size() {
+            return new float[] {11, 21, 11};
+        }
+
+        int defaultPalette() {
+            return 2;
+        }
+
+        boolean options(boolean[] changed) {
+            return slider("rock.stones", this.stones, 3, 10);
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double[] weights = new double[count];
+            double total = 0;
+            for (int i = 0; i < count; i++) {
+                // Lower pebbles are thicker
+                weights[i] = (1.4 - i * 0.6 / count) * (0.8 + hash(i, 41, c.seed) * 0.4);
+                total += weights[i];
+            }
+            double y = -1;
+            for (int i = 0; i < count; i++) {
+                double thickness = weights[i] / total * 2;
+                double cy = y + thickness / 2;
+                y += thickness;
+                double shrink = 1 - i * 0.6 / count;
+                double ox = (hash(i, 42, c.seed) - 0.5) * 0.15;
+                double oz = (hash(i, 43, c.seed) - 0.5) * 0.15;
+                double a = (0.8 + hash(i, 44, c.seed) * 0.2) * shrink;
+                double d = (0.7 + hash(i, 45, c.seed) * 0.25) * shrink;
+                if (stone(c, nx, ny, nz, ox, cy, oz, a, thickness * 0.6, d, hash(i, 46, c.seed) * Math.PI, 2.2, 50 + i)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 18 Block Stack: sharp edged cubes piled crooked ----
+
+    static final class BlockStack extends Rock {
+        final int[] stones = {5};
+
+        public String key() {
+            return "block_stack";
+        }
+
+        float[] size() {
+            return new float[] {17, 23, 17};
+        }
+
+        int defaultPalette() {
+            return 1;
+        }
+
+        boolean options(boolean[] changed) {
+            return slider("rock.stones", this.stones, 2, 9);
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double level = 2.0 / count;
+            for (int i = 0; i < count; i++) {
+                double cy = -1 + level * (i + 0.5);
+                double shrink = 1 - i * 0.5 / count;
+                double ox = (hash(i, 51, c.seed) - 0.5) * 0.4;
+                double oz = (hash(i, 52, c.seed) - 0.5) * 0.4;
+                double a = (0.5 + hash(i, 53, c.seed) * 0.25) * shrink;
+                double d = (0.5 + hash(i, 54, c.seed) * 0.25) * shrink;
+                double b = level * (0.5 + hash(i, 56, c.seed) * 0.08);
+                if (stone(c, nx, ny, nz, ox, cy, oz, a, b, d, hash(i, 55, c.seed) * Math.PI, 12, 60 + i)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 19 Leaning Stack: a tower whose stones drift more and more to one side ----
+
+    static final class LeaningStack extends Rock {
+        final int[] stones = {6};
+        final float[] lean = {0.45f};
+
+        public String key() {
+            return "leaning_stack";
+        }
+
+        float[] size() {
+            return new float[] {21, 25, 21};
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.stones", this.stones, 2, 10);
+            c |= slider("rock.lean", this.lean, 0f, 0.8f);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double level = 2.0 / count;
+            double direction = hash(7, 61, c.seed) * Math.PI * 2;
+            double lean = this.lean[0];
+            for (int i = 0; i < count; i++) {
+                double t = (i + 0.5) / count;
+                double cy = -1 + level * (i + 0.5);
+                double shift = lean * Math.pow(t, 1.5) - lean * 0.5;
+                double shrink = 1 - i * 0.45 / count;
+                double ox = Math.cos(direction) * shift + (hash(i, 62, c.seed) - 0.5) * 0.12;
+                double oz = Math.sin(direction) * shift + (hash(i, 63, c.seed) - 0.5) * 0.12;
+                double a = (0.42 + hash(i, 64, c.seed) * 0.15) * shrink;
+                double d = (0.42 + hash(i, 65, c.seed) * 0.15) * shrink;
+                if (stone(c, nx, ny, nz, ox, cy, oz, a, level * 0.56, d, hash(i, 66, c.seed) * Math.PI, 4, 70 + i)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 20 Boulder Pile: a hill made of many round boulders ----
+
+    static final class BoulderPile extends Rock {
+        final int[] stones = {30};
+
+        public String key() {
+            return "boulder_pile";
+        }
+
+        float[] size() {
+            return new float[] {41, 23, 41};
+        }
+
+        int defaultPalette() {
+            return 1;
+        }
+
+        boolean options(boolean[] changed) {
+            return slider("rock.stones", this.stones, 8, 80);
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            double distance = c.radial(nx, nz);
+            // A low core so the pile has no holes, hidden under the boulders
+            if (ny <= -1 + 2 * 0.8 * Math.max(0, 1 - distance / 0.85)) {
+                return true;
+            }
+            int count = this.stones[0];
+            double size = 0.16 + 1.2 / Math.sqrt(count) * 0.12;
+            for (int i = 0; i < count; i++) {
+                double angle = hash(i, 71, c.seed) * Math.PI * 2;
+                double r = Math.sqrt(hash(i, 72, c.seed)) * 0.8;
+                double cx = Math.cos(angle) * r;
+                double cz = Math.sin(angle) * r;
+                double surface = 1 - r / 0.9;
+                double cy = -1 + 2 * surface * (0.7 + hash(i, 73, c.seed) * 0.35);
+                double a = size * (0.7 + hash(i, 74, c.seed) * 0.6);
+                double b = a * c.hx / c.hy * (0.7 + hash(i, 75, c.seed) * 0.3);
+                double d = a * (0.75 + hash(i, 76, c.seed) * 0.35);
+                if (stone(c, nx, ny, nz, cx, cy, cz, a, b, d, hash(i, 77, c.seed) * Math.PI, 2.6, 80 + i % 40)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 21 Stacked Ridge: a row of stone towers, tallest in the middle ----
+
+    static final class StackedRidge extends Rock {
+        final int[] towers = {5};
+        final int[] stones = {4};
+
+        public String key() {
+            return "stacked_ridge";
+        }
+
+        float[] size() {
+            return new float[] {49, 25, 17};
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.towers", this.towers, 2, 9);
+            c |= slider("rock.stones", this.stones, 2, 7);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.towers[0];
+            double spacing = 1.8 / count;
+            for (int j = 0; j < count; j++) {
+                double cx = -0.9 + spacing * (j + 0.5) + (hash(j, 81, c.seed) - 0.5) * spacing * 0.4;
+                double cz = (hash(j, 82, c.seed) - 0.5) * 0.3;
+                double top = Math.min(1, 1 - Math.abs(cx) * 0.9 + (hash(j, 83, c.seed) - 0.5) * 0.5);
+                double rx = spacing * (0.55 + hash(j, 84, c.seed) * 0.2);
+                double rz = 0.55 + hash(j, 85, c.seed) * 0.2;
+                int stones = Math.max(2, (int) Math.round(this.stones[0] * (top + 1) / 2));
+                if (tower(c, nx, ny, nz, cx, cz, rx, rz, top, stones, 4, j * 10)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 22 Tor Cluster: a mountain of stone towers around a tall middle one ----
+
+    static final class TorCluster extends Rock {
+        final int[] towers = {7};
+        final int[] stones = {5};
+
+        public String key() {
+            return "tor_cluster";
+        }
+
+        float[] size() {
+            return new float[] {41, 31, 41};
+        }
+
+        int defaultPalette() {
+            return 1;
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.towers", this.towers, 3, 14);
+            c |= slider("rock.stones", this.stones, 2, 8);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.towers[0];
+            for (int j = 0; j < count; j++) {
+                double angle = (j + hash(j, 91, c.seed) * 0.6) / Math.max(1, count - 1) * Math.PI * 2;
+                double r = j == 0 ? 0 : 0.3 + hash(j, 92, c.seed) * 0.45;
+                double cx = Math.cos(angle) * r;
+                double cz = Math.sin(angle) * r;
+                double top = j == 0 ? 1 : Math.min(0.85, 1 - r * 1.6 + (hash(j, 93, c.seed) - 0.5) * 0.4);
+                double radius = (j == 0 ? 0.3 : 0.2) + hash(j, 94, c.seed) * 0.1;
+                int stones = Math.max(2, (int) Math.round(this.stones[0] * (top + 1) / 2));
+                if (tower(c, nx, ny, nz, cx, cz, radius, radius, top, stones, 4, j * 10)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 23 Basalt Stack: hexagonal columns built from stacked segments ----
+
+    static final class BasaltStack extends Rock {
+        final int[] width = {3};
+
+        public String key() {
+            return "basalt_stack";
+        }
+
+        float[] size() {
+            return new float[] {31, 25, 31};
+        }
+
+        int defaultPalette() {
+            return 5;
+        }
+
+        boolean options(boolean[] changed) {
+            return slider("rock.column_width", this.width, 2, 7);
+        }
+
+        /** Centre of the hexagon a block lies in, in blocks: {x, z, cell id}. */
+        private double[] cell(Ctx c, double nx, double nz) {
+            double w = this.width[0];
+            double h = w * Math.sqrt(3);
+            double px = nx * c.hx;
+            double pz = nz * c.hz;
+            double ax = Math.round(px / w) * w;
+            double az = Math.round(pz / h) * h;
+            double bx = Math.floor(px / w) * w + w / 2;
+            double bz = Math.floor(pz / h) * h + h / 2;
+            boolean a = sq(px - ax) + sq(pz - az) <= sq(px - bx) + sq(pz - bz);
+            double cx = a ? ax : bx;
+            double cz = a ? az : bz;
+            return new double[] {cx, cz, hash(Math.round(cx * 2), Math.round(cz * 2), c.seed)};
+        }
+
+        private double top(Ctx c, double[] cell) {
+            double r = Math.sqrt(sq(cell[0] / c.hx) + sq(cell[1] / c.hz));
+            if (r > 0.95) {
+                return -2;
+            }
+            double mound = 1 - r * r / 0.9;
+            return -1 + 2 * mound * (0.7 + cell[2] * 0.3) + c.rough * 0.1 * c.large(cell[0] / c.hx, 0, cell[1] / c.hz, 95);
+        }
+
+        Kind kind(Ctx c, double nx, double ny, double nz) {
+            double[] cell = this.cell(c, nx, nz);
+            // Joints between the segments of a column, at a different height in every column
+            double y = (ny + 1) * c.hy + cell[2] * 4;
+            return Math.floorMod((int) Math.floor(y), 4) == 0 ? Kind.ACCENT : Kind.STONE;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            double[] cell = this.cell(c, nx, nz);
+            return ny <= this.top(c, cell);
         }
     }
 

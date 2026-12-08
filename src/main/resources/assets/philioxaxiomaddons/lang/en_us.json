@@ -1641,5 +1641,15 @@
   "philioxaxiomaddons.noise.waves": "Waves",
   "philioxaxiomaddons.noise.plasma": "Plasma",
   "philioxaxiomaddons.noise.cracks": "Cracks",
-  "philioxaxiomaddons.picker.category.brush": "Brush styles"
+  "philioxaxiomaddons.picker.category.brush": "Brush styles",
+  "philioxaxiomaddons.shape.slab_stack": "Slab Stack",
+  "philioxaxiomaddons.shape.cairn": "Cairn",
+  "philioxaxiomaddons.shape.block_stack": "Block Stack",
+  "philioxaxiomaddons.shape.leaning_stack": "Leaning Stack",
+  "philioxaxiomaddons.shape.boulder_pile": "Boulder Pile",
+  "philioxaxiomaddons.shape.stacked_ridge": "Stacked Ridge",
+  "philioxaxiomaddons.shape.tor_cluster": "Tor Mountain",
+  "philioxaxiomaddons.shape.basalt_stack": "Basalt Columns",
+  "philioxaxiomaddons.rock.towers": "Towers",
+  "philioxaxiomaddons.rock.column_width": "Column width"
 }

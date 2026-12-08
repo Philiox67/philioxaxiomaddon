@@ -1641,5 +1641,15 @@
   "philioxaxiomaddons.noise.waves": "Wellen",
   "philioxaxiomaddons.noise.plasma": "Plasma",
   "philioxaxiomaddons.noise.cracks": "Risse",
-  "philioxaxiomaddons.picker.category.brush": "Pinsel Stile"
+  "philioxaxiomaddons.picker.category.brush": "Pinsel Stile",
+  "philioxaxiomaddons.shape.slab_stack": "Plattenstapel",
+  "philioxaxiomaddons.shape.cairn": "Steinmännchen",
+  "philioxaxiomaddons.shape.block_stack": "Kantige Blöcke (gestapelt)",
+  "philioxaxiomaddons.shape.leaning_stack": "Schiefer Steinturm",
+  "philioxaxiomaddons.shape.boulder_pile": "Felsbrocken Hügel",
+  "philioxaxiomaddons.shape.stacked_ridge": "Gestapelter Grat",
+  "philioxaxiomaddons.shape.tor_cluster": "Felsturm Berg",
+  "philioxaxiomaddons.shape.basalt_stack": "Basaltsäulen",
+  "philioxaxiomaddons.rock.towers": "Türme",
+  "philioxaxiomaddons.rock.column_width": "Säulenbreite"
 }
