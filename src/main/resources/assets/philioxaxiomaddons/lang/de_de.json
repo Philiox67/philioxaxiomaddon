@@ -1640,5 +1640,6 @@
   "philioxaxiomaddons.noise.cells": "Block Zellen",
   "philioxaxiomaddons.noise.waves": "Wellen",
   "philioxaxiomaddons.noise.plasma": "Plasma",
-  "philioxaxiomaddons.noise.cracks": "Risse"
+  "philioxaxiomaddons.noise.cracks": "Risse",
+  "philioxaxiomaddons.picker.category.brush": "Pinsel Stile"
 }

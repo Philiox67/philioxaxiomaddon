@@ -5,6 +5,7 @@ import com.moulberry.axiom.editor.ImGuiHelper;
 import com.moulberry.axiom.editor.widgets.BrushWidget;
 import dev.philiox.axiomaddons.BrushTips;
 import dev.philiox.axiomaddons.ExtraShapes;
+import dev.philiox.axiomaddons.ShapePicker;
 import dev.philiox.axiomaddons.VoxelBrushShape;
 import net.minecraft.nbt.CompoundTag;
 import org.spongepowered.asm.mixin.Final;
@@ -80,7 +81,7 @@ public abstract class BrushWidgetMixin {
         String[] all = Arrays.copyOf(names, names.length + extra.length + tips.length);
         System.arraycopy(extra, 0, all, names.length, extra.length);
         System.arraycopy(tips, 0, all, names.length + extra.length, tips.length);
-        boolean changed = ImGuiHelper.combo(label, value, all);
+        boolean changed = ShapePicker.drawBrush(value, all);
         if (this.philiox$isExtra() && ExtraShapes.displayOptions(this.philiox$extraIndex())) {
             this.philiox$cachedKey = Long.MIN_VALUE;
             changed = true;

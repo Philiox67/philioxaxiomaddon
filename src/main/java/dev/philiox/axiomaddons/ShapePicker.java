@@ -29,7 +29,7 @@ public final class ShapePicker {
 
     private static final String POPUP = "philiox_shape_picker";
     private static final String[] CATEGORIES = {"all", "axiom", "basic", "rocks", "objects", "fun", "holidays", "themed",
-        "sweets", "ocean", "medieval", "space", "nature"};
+        "sweets", "ocean", "medieval", "space", "nature", "brush"};
     private static final Map<String, String> CATEGORY_OVERRIDES = Map.ofEntries(
         Map.entry("santa_hat", "holidays"), Map.entry("witch_hat", "holidays"), Map.entry("pumpkin", "holidays"),
         Map.entry("snowman", "holidays"), Map.entry("gift", "holidays"), Map.entry("candy_cane", "holidays"),
@@ -45,6 +45,106 @@ public final class ShapePicker {
     private static final int DEFAULT_TINT = 0xD8CDBF;
 
     private static final Map<Integer, int[]> ICONS = new HashMap<>();
+
+    /** Where the entries of a picker come from: the Shape Tool list or the brush shape list of the brush tools. */
+    private interface Source {
+        String id();
+
+        String category(int index);
+
+        String key(int index);
+
+        /** Key of the cached icon, so the brush list shares the icons of the Shape Tool shapes. */
+        int iconKey(int index);
+
+        int[] icon(int index);
+    }
+
+    private static final Source SHAPE_TOOL = new Source() {
+        public String id() {
+            return "shape";
+        }
+
+        public String category(int index) {
+            return categoryOf(index);
+        }
+
+        public String key(int index) {
+            return keyOf(index);
+        }
+
+        public int iconKey(int index) {
+            return index;
+        }
+
+        public int[] icon(int index) {
+            return renderIcon(index);
+        }
+    };
+
+    /** Axiom's 8 brush shapes, then the addon shapes from STAR on, then the brush only styles. */
+    private static final int AXIOM_BRUSH_SHAPES = 8;
+
+    private static final Source BRUSH = new Source() {
+        public String id() {
+            return "brush";
+        }
+
+        private int shapeIndex(int index) {
+            int extra = index - AXIOM_BRUSH_SHAPES;
+            return extra >= 0 && extra < ExtraShapes.extraShapeCount() ? ExtraShapes.STAR + extra : -1;
+        }
+
+        private int tipIndex(int index) {
+            int tip = index - AXIOM_BRUSH_SHAPES - ExtraShapes.extraShapeCount();
+            return tip >= 0 && tip < BrushTips.count() ? tip : -1;
+        }
+
+        public String category(int index) {
+            if (index < AXIOM_BRUSH_SHAPES) {
+                return "axiom";
+            }
+            int shape = this.shapeIndex(index);
+            return shape >= 0 ? categoryOf(shape) : "brush";
+        }
+
+        public String key(int index) {
+            int shape = this.shapeIndex(index);
+            return shape >= 0 ? keyOf(shape) : "";
+        }
+
+        public int iconKey(int index) {
+            int shape = this.shapeIndex(index);
+            if (shape >= 0) {
+                return shape;
+            }
+            return index < AXIOM_BRUSH_SHAPES ? -1000 - index : -2000 - this.tipIndex(index);
+        }
+
+        public int[] icon(int index) {
+            int shape = this.shapeIndex(index);
+            if (shape >= 0) {
+                return renderIcon(shape);
+            }
+            if (index < AXIOM_BRUSH_SHAPES) {
+                return switch (index) {
+                    case 3 -> renderTest(new float[] {1, 1.2f, 1}, axiomTest(3), null);
+                    case 4 -> renderTest(new float[] {1, 0.65f, 1}, axiomTest(0), null);
+                    case 5 -> renderTest(new float[] {1, 0.6f, 1}, axiomTest(1), null);
+                    case 6 -> renderTest(new float[] {0.7f, 1.3f, 0.7f}, axiomTest(6), null);
+                    case 7 -> renderTest(new float[] {1, 1, 1}, axiomTest(8), null);
+                    default -> renderTest(new float[] {1, 1, 1}, axiomTest(index), null);
+                };
+            }
+            int tip = this.tipIndex(index);
+            if (tip < 0) {
+                return new int[RESOLUTION * RESOLUTION];
+            }
+            ExtraShapes.Voxels voxels = BrushTips.voxelize(tip, 15, 15);
+            ShapeTest test = (x, y, z) -> voxels.contains(Math.round(x * 7), Math.round(y * 7), Math.round(z * 7));
+            return renderTest(new float[] {1, 1, 1}, test, null);
+        }
+    };
     private static final ImString SEARCH = new ImString(64);
     private static final ImBoolean OPEN = new ImBoolean(false);
     private static String category = "all";
@@ -59,6 +159,15 @@ public final class ShapePicker {
      * @return whether the shape changed
      */
     public static boolean draw(int[] value, String[] names) {
+        return draw(value, names, SHAPE_TOOL);
+    }
+
+    /** The same picker for the brush shape of Axiom's brush tools (rock, paint, sculpt, ...). */
+    public static boolean drawBrush(int[] value, String[] names) {
+        return draw(value, names, BRUSH);
+    }
+
+    private static boolean draw(int[] value, String[] names, Source source) {
         int frame = ImGui.getFrameCount();
         if (frame != lastFrame) {
             lastFrame = frame;
@@ -77,7 +186,7 @@ public final class ShapePicker {
         ImDrawList list = ImGui.getWindowDrawList();
         list.addRectFilled(startX, startY, startX + tile, startY + tile,
             ImGui.getColorU32(hovered ? ImGuiCol.FrameBgHovered : ImGuiCol.FrameBg), 6);
-        drawIcon(list, current, startX + 4, startY + 4, tile - 8);
+        drawIcon(list, source, current, startX + 4, startY + 4, tile - 8);
         ImGui.sameLine();
         ImGui.beginGroup();
         ImGui.textDisabled(t("picker.shape"));
@@ -89,15 +198,15 @@ public final class ShapePicker {
 
         if (openNow) {
             OPEN.set(true);
-            ICONS.remove(current);
-            ImGui.openPopup(POPUP);
+            ICONS.remove(source.iconKey(current));
+            ImGui.openPopup(POPUP + source.id());
         }
-        return drawPopup(value, names, current);
+        return drawPopup(value, names, current, source);
     }
 
-    private static boolean drawPopup(int[] value, String[] names, int current) {
+    private static boolean drawPopup(int[] value, String[] names, int current, Source source) {
         ImGui.setNextWindowSize(820, 560, ImGuiCond.Appearing);
-        if (!ImGui.beginPopupModal(t("picker.title") + "###" + POPUP, OPEN, 0)) {
+        if (!ImGui.beginPopupModal(t("picker.title") + "###" + POPUP + source.id(), OPEN, 0)) {
             return false;
         }
         boolean changed = false;
@@ -114,7 +223,7 @@ public final class ShapePicker {
         for (String key : CATEGORIES) {
             int count = 0;
             for (int i = 0; i < names.length; i++) {
-                if (key.equals("all") || key.equals(categoryOf(i))) {
+                if (key.equals("all") || key.equals(source.category(i))) {
                     count++;
                 }
             }
@@ -134,8 +243,8 @@ public final class ShapePicker {
         List<Integer> shown = new ArrayList<>();
         for (int i = 0; i < names.length; i++) {
             boolean matches = query.isEmpty()
-                ? category.equals("all") || category.equals(categoryOf(i))
-                : names[i].toLowerCase(Locale.ROOT).contains(query) || keyOf(i).contains(query);
+                ? category.equals("all") || category.equals(source.category(i))
+                : names[i].toLowerCase(Locale.ROOT).contains(query) || source.key(i).contains(query);
             if (matches) {
                 shown.add(i);
             }
@@ -167,12 +276,12 @@ public final class ShapePicker {
             if (index == current) {
                 list.addRect(x, y, x + TILE_WIDTH, y + TILE_HEIGHT, ImGui.getColorU32(ImGuiCol.CheckMark), 8, 0, 2);
             }
-            drawIcon(list, index, x + (TILE_WIDTH - ICON_SIZE) / 2, y + 6, ICON_SIZE);
+            drawIcon(list, source, index, x + (TILE_WIDTH - ICON_SIZE) / 2, y + 6, ICON_SIZE);
             String name = fit(names[index], TILE_WIDTH - 8);
             list.addText(x + (TILE_WIDTH - ImGui.calcTextSizeX(name)) / 2, y + TILE_HEIGHT - ImGui.getTextLineHeight() - 6,
                 ImGui.getColorU32(ImGuiCol.Text), name);
             if (hovered) {
-                ImGui.setTooltip(names[index] + "\n" + t("picker.category." + categoryOf(index)));
+                ImGui.setTooltip(names[index] + "\n" + t("picker.category." + source.category(index)));
             }
         }
         ImGui.endChild();
@@ -217,15 +326,16 @@ public final class ShapePicker {
 
     // ---- Icons ----
 
-    private static void drawIcon(ImDrawList list, int index, float x, float y, float size) {
-        int[] pixels = ICONS.get(index);
+    private static void drawIcon(ImDrawList list, Source source, int index, float x, float y, float size) {
+        int key = source.iconKey(index);
+        int[] pixels = ICONS.get(key);
         if (pixels == null) {
             if (iconsThisFrame >= ICONS_PER_FRAME) {
                 return;
             }
             iconsThisFrame++;
-            pixels = renderIcon(index);
-            ICONS.put(index, pixels);
+            pixels = source.icon(index);
+            ICONS.put(key, pixels);
         }
         float pixel = size / RESOLUTION;
         float alpha = ImGui.getStyle().getAlpha();
@@ -249,7 +359,6 @@ public final class ShapePicker {
 
     /** Ray marches the shape from a tilted view; returns ImGui colours (ABGR), 0 for empty pixels. */
     private static int[] renderIcon(int index) {
-        int[] pixels = new int[RESOLUTION * RESOLUTION];
         float[] size;
         ShapeTest test;
         ExtraShapes.ShapeMaterial material = null;
@@ -261,11 +370,16 @@ public final class ShapePicker {
             size = preferred != null ? preferred : new float[] {21, 21, 21};
             ShapeDefinition definition = ExtraShapes.previewDefinition(index, size);
             if (definition == null) {
-                return pixels;
+                return new int[RESOLUTION * RESOLUTION];
             }
             test = definition.test();
             material = definition.material();
         }
+        return renderTest(size, test, material);
+    }
+
+    private static int[] renderTest(float[] size, ShapeTest test, @Nullable ExtraShapes.ShapeMaterial material) {
+        int[] pixels = new int[RESOLUTION * RESOLUTION];
         float max = Math.max(size[0], Math.max(size[1], size[2]));
         double hx = size[0] / max;
         double hy = size[1] / max;
