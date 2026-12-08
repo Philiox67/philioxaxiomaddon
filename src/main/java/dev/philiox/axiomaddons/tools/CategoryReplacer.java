@@ -5,6 +5,7 @@ import net.minecraft.data.BlockFamilies;
 import net.minecraft.data.BlockFamily;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
@@ -60,7 +61,17 @@ public final class CategoryReplacer {
         if (target == null || target == state.getBlock()) {
             return null;
         }
-        return target.defaultBlockState().withPropertiesOf(state);
+        BlockState result = target.defaultBlockState();
+        for (Property<?> property : state.getProperties()) {
+            if (result.hasProperty(property)) {
+                result = copy(result, state, property);
+            }
+        }
+        return result;
+    }
+
+    private static <T extends Comparable<T>> BlockState copy(BlockState to, BlockState from, Property<T> property) {
+        return to.setValue(property, from.getValue(property));
     }
 
     // ---- Wood ----
