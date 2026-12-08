@@ -10,6 +10,7 @@
     "BuiltinStylesMixin",
     "ChunkRenderOverriderAccessor",
     "EditorUIAccessor",
+    "NoiseStateMixin",
     "ShapeToolMixin",
     "StyleManagerMixin",
     "ToolManagerMixin",

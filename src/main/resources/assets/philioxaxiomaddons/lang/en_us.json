@@ -1630,5 +1630,15 @@
   "philioxaxiomaddons.dice.roll": "Roll",
   "philioxaxiomaddons.dice.back": "Back",
   "philioxaxiomaddons.dice.roll_tooltip": "Pick a new random variant",
-  "philioxaxiomaddons.dice.back_tooltip": "Back to the last variant (%s stored)"
+  "philioxaxiomaddons.dice.back_tooltip": "Back to the last variant (%s stored)",
+  "philioxaxiomaddons.noise.ridged": "Ridged",
+  "philioxaxiomaddons.noise.billow": "Billow",
+  "philioxaxiomaddons.noise.warped": "Domain Warp",
+  "philioxaxiomaddons.noise.marble": "Marble",
+  "philioxaxiomaddons.noise.wood": "Wood Rings",
+  "philioxaxiomaddons.noise.terraced": "Terraced",
+  "philioxaxiomaddons.noise.cells": "Blocky Cells",
+  "philioxaxiomaddons.noise.waves": "Waves",
+  "philioxaxiomaddons.noise.plasma": "Plasma",
+  "philioxaxiomaddons.noise.cracks": "Cracks"
 }

@@ -47,8 +47,6 @@ public final class AddonTools {
         ToolManager.addTool(new DungeonTool());
         ToolManager.addTool(new CaveDecoTool());
         ToolManager.addTool(new CoralReefTool());
-        ToolManager.addTool(new RoadTool());
-        ToolManager.addTool(new RailTool());
         ToolManager.addTool(new CanyonTool());
         ToolManager.addTool(new FarmTool());
         ToolManager.addTool(new SkeletonTool());

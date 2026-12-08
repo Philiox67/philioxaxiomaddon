@@ -1630,5 +1630,15 @@
   "philioxaxiomaddons.dice.roll": "Würfeln",
   "philioxaxiomaddons.dice.back": "Zurück",
   "philioxaxiomaddons.dice.roll_tooltip": "Eine neue zufällige Variante wählen",
-  "philioxaxiomaddons.dice.back_tooltip": "Zurück zur letzten Variante (%s gespeichert)"
+  "philioxaxiomaddons.dice.back_tooltip": "Zurück zur letzten Variante (%s gespeichert)",
+  "philioxaxiomaddons.noise.ridged": "Grate",
+  "philioxaxiomaddons.noise.billow": "Wolkig",
+  "philioxaxiomaddons.noise.warped": "Verwirbelt",
+  "philioxaxiomaddons.noise.marble": "Marmor",
+  "philioxaxiomaddons.noise.wood": "Holzringe",
+  "philioxaxiomaddons.noise.terraced": "Terrassen",
+  "philioxaxiomaddons.noise.cells": "Block Zellen",
+  "philioxaxiomaddons.noise.waves": "Wellen",
+  "philioxaxiomaddons.noise.plasma": "Plasma",
+  "philioxaxiomaddons.noise.cracks": "Risse"
 }
