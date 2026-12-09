@@ -1651,5 +1651,22 @@
   "philioxaxiomaddons.shape.tor_cluster": "Felsturm Berg",
   "philioxaxiomaddons.shape.basalt_stack": "Basaltsäulen",
   "philioxaxiomaddons.rock.towers": "Türme",
-  "philioxaxiomaddons.rock.column_width": "Säulenbreite"
+  "philioxaxiomaddons.rock.column_width": "Säulenbreite",
+  "philioxaxiomaddons.river.style": "Fluss Typ",
+  "philioxaxiomaddons.river.style.classic": "Klassisch",
+  "philioxaxiomaddons.river.style.mountain": "Gebirgsbach",
+  "philioxaxiomaddons.river.style.swamp": "Sumpffluss",
+  "philioxaxiomaddons.river.style.jungle": "Dschungelfluss",
+  "philioxaxiomaddons.river.style.desert": "Wüstenfluss (Oase)",
+  "philioxaxiomaddons.river.style.canyon": "Canyonfluss",
+  "philioxaxiomaddons.river.style.glacier": "Gletscherfluss",
+  "philioxaxiomaddons.river.style.meadow": "Blumenwiese",
+  "philioxaxiomaddons.river.style.autumn": "Herbstwald",
+  "philioxaxiomaddons.river.style.mangrove": "Mangroven",
+  "philioxaxiomaddons.river.style.mushroom": "Pilzfluss",
+  "philioxaxiomaddons.river.style.braided": "Verzweigter Fluss (Kiesbänke)",
+  "philioxaxiomaddons.river.style.dry": "Ausgetrocknetes Flussbett",
+  "philioxaxiomaddons.river.style.volcanic": "Vulkanfluss",
+  "philioxaxiomaddons.river.style.tropical": "Tropenfluss",
+  "philioxaxiomaddons.river.bed.style": "Passend zum Typ"
 }

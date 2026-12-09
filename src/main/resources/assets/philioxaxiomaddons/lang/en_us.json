@@ -1651,5 +1651,22 @@
   "philioxaxiomaddons.shape.tor_cluster": "Tor Mountain",
   "philioxaxiomaddons.shape.basalt_stack": "Basalt Columns",
   "philioxaxiomaddons.rock.towers": "Towers",
-  "philioxaxiomaddons.rock.column_width": "Column width"
+  "philioxaxiomaddons.rock.column_width": "Column width",
+  "philioxaxiomaddons.river.style": "River type",
+  "philioxaxiomaddons.river.style.classic": "Classic",
+  "philioxaxiomaddons.river.style.mountain": "Mountain stream",
+  "philioxaxiomaddons.river.style.swamp": "Swamp river",
+  "philioxaxiomaddons.river.style.jungle": "Jungle river",
+  "philioxaxiomaddons.river.style.desert": "Desert river (oasis)",
+  "philioxaxiomaddons.river.style.canyon": "Canyon river",
+  "philioxaxiomaddons.river.style.glacier": "Glacier river",
+  "philioxaxiomaddons.river.style.meadow": "Flower meadow",
+  "philioxaxiomaddons.river.style.autumn": "Autumn forest",
+  "philioxaxiomaddons.river.style.mangrove": "Mangrove",
+  "philioxaxiomaddons.river.style.mushroom": "Mushroom river",
+  "philioxaxiomaddons.river.style.braided": "Braided river (gravel bars)",
+  "philioxaxiomaddons.river.style.dry": "Dry riverbed",
+  "philioxaxiomaddons.river.style.volcanic": "Volcanic river",
+  "philioxaxiomaddons.river.style.tropical": "Tropical river",
+  "philioxaxiomaddons.river.bed.style": "Match the type"
 }

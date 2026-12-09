@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,25 @@ import java.util.Random;
  */
 public class RiverTool extends PathEditTool {
 
-    private static final String[] BED_KEYS = {"gravel", "sand", "clay", "mud", "mixed"};
+    private static final String[] BED_KEYS = {"gravel", "sand", "clay", "mud", "mixed", "style"};
+    private static final int BED_FROM_STYLE = 5;
+    static final String[] STYLE_KEYS = {"classic", "mountain", "swamp", "jungle", "desert", "canyon", "glacier", "meadow",
+        "autumn", "mangrove", "mushroom", "braided", "dry", "volcanic", "tropical"};
+    private static final int CLASSIC = 0;
+    private static final int MOUNTAIN = 1;
+    private static final int SWAMP = 2;
+    private static final int JUNGLE = 3;
+    private static final int DESERT = 4;
+    private static final int CANYON = 5;
+    private static final int GLACIER = 6;
+    private static final int MEADOW = 7;
+    private static final int AUTUMN = 8;
+    private static final int MANGROVE = 9;
+    private static final int MUSHROOM = 10;
+    private static final int BRAIDED = 11;
+    private static final int DRY = 12;
+    private static final int VOLCANIC = 13;
+    private static final int TROPICAL = 14;
     private static final String[] LIQUID_KEYS = {"water", "frozen", "lava"};
     private static final int WATER = 0;
     private static final int FROZEN = 1;
@@ -32,7 +51,8 @@ public class RiverTool extends PathEditTool {
     private final int[] depth = {3};
     private final int[] bankWidth = {3};
     private final float[] meander = {0.4f};
-    private final int[] bed = {4};
+    private final int[] style = {CLASSIC};
+    private final int[] bed = {BED_FROM_STYLE};
     private final int[] liquid = {WATER};
     private final float[] vegetation = {0.5f};
     private final float[] rocks = {0.3f};
@@ -129,9 +149,10 @@ public class RiverTool extends PathEditTool {
             }
         }
 
-        BlockState fluid = (this.liquid[0] == LAVA ? Blocks.LAVA : Blocks.WATER).defaultBlockState();
+        BlockState fluid = this.dry() ? Blocks.AIR.defaultBlockState() : (this.liquid[0] == LAVA ? Blocks.LAVA : Blocks.WATER).defaultBlockState();
         BlockState air = Blocks.AIR.defaultBlockState();
         List<int[]> waterTops = new ArrayList<>();
+        List<Double> waterRadius = new ArrayList<>();
         List<int[]> banks = new ArrayList<>();
         for (Long2ObjectOpenHashMap.Entry<Column> entry : columns.long2ObjectEntrySet()) {
             int x = BlockPos.getX(entry.getLongKey());
@@ -143,16 +164,27 @@ public class RiverTool extends PathEditTool {
             double w = c.width() * (pool ? 1.5 : 1);
             if (c.distance() <= w) {
                 double r = c.distance() / w;
-                int d = Math.max(1, (int) Math.round(this.depth[0] * (1 - r * r) + (pool ? 3 : 0)));
+                int d = Math.max(1, (int) Math.round((this.depth[0] + this.extraDepth()) * (1 - r * r) + (pool ? 3 : 0)));
                 int bottom = level - d;
+                // Gravel bars between the channels of a braided river
+                if (this.is(BRAIDED) && r > 0.2 && r < 0.85 && Fx.noise(x / 7.0, 0, z / 7.0, seed + 21) > 0.2) {
+                    for (int y = Math.max(top, level) + 2; y > bottom; y--) {
+                        canvas.set(x, y, z, y <= level ? (y == level && Fx.rand(x, y, z, seed) < 0.3 ? Blocks.SAND : Blocks.GRAVEL).defaultBlockState() : air);
+                    }
+                    if (Fx.rand(x, level + 1, z, seed + 5) < this.vegetation[0] * 0.3) {
+                        canvas.set(x, level + 1, z, Blocks.SHORT_GRASS.defaultBlockState());
+                    }
+                    continue;
+                }
                 for (int y = Math.max(top, level) + 2; y > bottom; y--) {
                     canvas.set(x, y, z, y <= level ? fluid : air);
                 }
                 canvas.set(x, bottom, z, this.bedBlock(x, bottom, z, seed).defaultBlockState());
                 waterTops.add(new int[] {x, level, z, bottom, c.sample()});
+                waterRadius.add(r);
             } else {
                 // Banks slope up from the water
-                double allowed = level + (c.distance() - w) * 1.2 + 0.5;
+                double allowed = level + (c.distance() - w) * this.bankSlope() + 0.5;
                 boolean cut = false;
                 for (int y = top; y > allowed; y--) {
                     if (canvas.solid(x, y, z)) {
@@ -164,11 +196,11 @@ public class RiverTool extends PathEditTool {
                 if (cut || c.distance() - w < 1.5) {
                     BlockState g = canvas.get(x, ground, z);
                     if (c.distance() - w < 1.5 && this.liquid[0] != LAVA) {
-                        canvas.set(x, ground, z, (Fx.rand(x, ground, z, seed) < 0.5 ? Blocks.SAND : Blocks.GRAVEL).defaultBlockState());
+                        canvas.set(x, ground, z, this.shoreBlock(Fx.rand(x, ground, z, seed)).defaultBlockState());
                     } else if (this.liquid[0] == LAVA) {
                         canvas.set(x, ground, z, (Fx.rand(x, ground, z, seed) < 0.5 ? Blocks.BASALT : Blocks.BLACKSTONE).defaultBlockState());
-                    } else if (g.is(Blocks.DIRT) || g.is(Blocks.STONE)) {
-                        canvas.set(x, ground, z, Blocks.GRASS_BLOCK.defaultBlockState());
+                    } else if (this.is(CLASSIC) ? g.is(Blocks.DIRT) || g.is(Blocks.STONE) : natural(g)) {
+                        canvas.set(x, ground, z, this.bankGround(Fx.rand(x, ground, z, seed + 3)).defaultBlockState());
                     }
                 }
                 banks.add(new int[] {x, ground, z, (int) Math.round((c.distance() - w) * 10)});
@@ -182,7 +214,7 @@ public class RiverTool extends PathEditTool {
             int z = top[2];
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 Column neighbour = columns.get(BlockPos.asLong(x + d.getStepX(), 0, z + d.getStepZ()));
-                if (neighbour == null || neighbour.distance() > neighbour.width() || neighbour.level() >= level - 1) {
+                if (this.dry() || neighbour == null || neighbour.distance() > neighbour.width() || neighbour.level() >= level - 1) {
                     continue;
                 }
                 int lower = neighbour.level();
@@ -199,7 +231,8 @@ public class RiverTool extends PathEditTool {
         }
 
         // Rapids, rocks, plants
-        for (int[] top : waterTops) {
+        for (int t = 0; t < waterTops.size(); t++) {
+            int[] top = waterTops.get(t);
             int x = top[0];
             int level = top[1];
             int z = top[2];
@@ -217,6 +250,10 @@ public class RiverTool extends PathEditTool {
                 if (random.nextDouble() < 0.02) {
                     canvas.setIfFree(x, level + 2 + random.nextInt(3), z, Blocks.GRAY_STAINED_GLASS_PANE.defaultBlockState());
                 }
+                continue;
+            }
+            if (!this.is(CLASSIC)) {
+                this.styledWater(canvas, x, level, z, bottom, waterRadius.get(t), rapid, random);
                 continue;
             }
             double roll = random.nextDouble();
@@ -244,7 +281,13 @@ public class RiverTool extends PathEditTool {
                 canvas.set(x, level + 1, z, Blocks.LILY_PAD.defaultBlockState());
             }
         }
-        if (this.liquid[0] == WATER) {
+        if (this.liquid[0] == WATER && !this.is(CLASSIC)) {
+            for (int[] bank : banks) {
+                if (canvas.air(bank[0], bank[1] + 1, bank[2])) {
+                    this.styledBank(canvas, bank[0], bank[1] + 1, bank[2], bank[3] < 15, random);
+                }
+            }
+        } else if (this.liquid[0] == WATER) {
             for (int[] bank : banks) {
                 int x = bank[0];
                 int y = bank[1] + 1;
@@ -292,6 +335,9 @@ public class RiverTool extends PathEditTool {
             return Blocks.MAGMA_BLOCK;
         }
         double n = Fx.noise(x / 4.0, y / 4.0, z / 4.0, seed + 11);
+        if (this.bed[0] == BED_FROM_STYLE) {
+            return this.styleBed(n, Fx.rand(x, y, z, seed + 12));
+        }
         return switch (this.bed[0]) {
             case 0 -> Blocks.GRAVEL;
             case 1 -> Blocks.SAND;
@@ -349,7 +395,8 @@ public class RiverTool extends PathEditTool {
     @Override
     public void displayImguiOptions() {
         ImGuiHelper.separatorWithText(this.name());
-        boolean changed = TreeTool.combo("river.liquid", this.liquid, LIQUID_KEYS, "river.liquid.");
+        boolean changed = TreeTool.combo("river.style", this.style, STYLE_KEYS, "river.style.");
+        changed |= TreeTool.combo("river.liquid", this.liquid, LIQUID_KEYS, "river.liquid.");
         changed |= ImGui.sliderInt(t("river.width"), this.width, 1, 24);
         changed |= ImGui.sliderInt(t("river.depth"), this.depth, 1, 10);
         changed |= ImGui.sliderInt(t("river.bank_width"), this.bankWidth, 0, 12);
@@ -372,6 +419,7 @@ public class RiverTool extends PathEditTool {
         tag.putInt("Depth", this.depth[0]);
         tag.putInt("BankWidth", this.bankWidth[0]);
         tag.putFloat("Meander", this.meander[0]);
+        tag.putInt("Style", this.style[0]);
         tag.putInt("Bed", this.bed[0]);
         tag.putInt("Liquid", this.liquid[0]);
         tag.putFloat("Vegetation", this.vegetation[0]);
@@ -387,13 +435,399 @@ public class RiverTool extends PathEditTool {
         this.depth[0] = Math.clamp(tag.getIntOr("Depth", 3), 1, 10);
         this.bankWidth[0] = Math.clamp(tag.getIntOr("BankWidth", 3), 0, 12);
         this.meander[0] = tag.getFloatOr("Meander", 0.4f);
-        this.bed[0] = Math.clamp(tag.getIntOr("Bed", 4), 0, BED_KEYS.length - 1);
+        this.style[0] = Math.clamp(tag.getIntOr("Style", 0), 0, STYLE_KEYS.length - 1);
+        this.bed[0] = Math.clamp(tag.getIntOr("Bed", BED_FROM_STYLE), 0, BED_KEYS.length - 1);
         this.liquid[0] = Math.clamp(tag.getIntOr("Liquid", 0), 0, LIQUID_KEYS.length - 1);
         this.vegetation[0] = tag.getFloatOr("Vegetation", 0.5f);
         this.rocks[0] = tag.getFloatOr("Rocks", 0.3f);
         this.waterfallEffects = tag.getBooleanOr("WaterfallEffects", true);
         this.variant[0] = Math.clamp(tag.getIntOr("Variant", 1), 1, 99);
         this.livePreview = tag.getBooleanOr("LivePreview", true);
+    }
+
+    // ---- River types ----
+
+    private boolean is(int style) {
+        return this.style[0] == style;
+    }
+
+    private boolean dry() {
+        return this.is(DRY);
+    }
+
+    /** How fast the banks climb: 1.2 is a gentle slope, 5 and more almost a wall. */
+    private double bankSlope() {
+        return switch (this.style[0]) {
+            case MOUNTAIN -> 2.2;
+            case CANYON -> 6;
+            case SWAMP, MANGROVE, BRAIDED, TROPICAL -> 0.7;
+            case GLACIER, VOLCANIC -> 1.8;
+            default -> 1.2;
+        };
+    }
+
+    private int extraDepth() {
+        return switch (this.style[0]) {
+            case CANYON -> 3;
+            case MOUNTAIN, GLACIER -> 1;
+            case SWAMP, BRAIDED, MANGROVE -> -1;
+            default -> 0;
+        };
+    }
+
+    private static Block pick(double roll, Block... blocks) {
+        return blocks[Math.min(blocks.length - 1, (int) (roll * blocks.length))];
+    }
+
+    /** The bed for the "from the river type" setting. */
+    private Block styleBed(double n, double roll) {
+        return switch (this.style[0]) {
+            case MOUNTAIN -> n > 0.2 ? Blocks.COBBLESTONE : n > -0.2 ? Blocks.GRAVEL : pick(roll, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE, Blocks.STONE);
+            case SWAMP -> n > 0.1 ? Blocks.MUD : n > -0.3 ? Blocks.CLAY : Blocks.MOSS_BLOCK;
+            case JUNGLE -> n > 0 ? Blocks.MUD : n > -0.3 ? Blocks.CLAY : Blocks.ROOTED_DIRT;
+            case DESERT, TROPICAL -> n > -0.3 ? Blocks.SAND : Blocks.SANDSTONE;
+            case CANYON -> n > 0.1 ? Blocks.RED_SAND : n > -0.3 ? Blocks.GRAVEL : Blocks.TERRACOTTA;
+            case GLACIER -> n > 0 ? Blocks.GRAVEL : n > -0.3 ? Blocks.PACKED_ICE : Blocks.STONE;
+            case MEADOW -> n > 0 ? Blocks.GRAVEL : n > -0.3 ? Blocks.SAND : Blocks.CLAY;
+            case AUTUMN -> n > 0.1 ? Blocks.GRAVEL : n > -0.3 ? Blocks.COARSE_DIRT : Blocks.MOSSY_COBBLESTONE;
+            case MANGROVE -> n > -0.2 ? Blocks.MUD : Blocks.MUDDY_MANGROVE_ROOTS;
+            case MUSHROOM -> n > 0 ? Blocks.MYCELIUM : n > -0.3 ? Blocks.DIRT : Blocks.GRAVEL;
+            case BRAIDED -> n > -0.2 ? Blocks.GRAVEL : Blocks.SAND;
+            case DRY -> n > 0.2 ? Blocks.PACKED_MUD : n > -0.2 ? Blocks.COARSE_DIRT : pick(roll, Blocks.GRAVEL, Blocks.MUD, Blocks.DIRT);
+            case VOLCANIC -> n > 0.2 ? Blocks.MAGMA_BLOCK : n > -0.2 ? Blocks.BASALT : Blocks.BLACKSTONE;
+            default -> n > 0.3 ? Blocks.GRAVEL : n > -0.1 ? Blocks.SAND : n > -0.4 ? Blocks.CLAY : Blocks.MOSSY_COBBLESTONE;
+        };
+    }
+
+    /** The ground right at the water's edge. */
+    private Block shoreBlock(double roll) {
+        return switch (this.style[0]) {
+            case MOUNTAIN -> pick(roll, Blocks.MOSSY_COBBLESTONE, Blocks.COBBLESTONE, Blocks.GRAVEL, Blocks.ANDESITE);
+            case SWAMP -> pick(roll, Blocks.MUD, Blocks.GRASS_BLOCK, Blocks.CLAY);
+            case JUNGLE -> pick(roll, Blocks.MUD, Blocks.GRASS_BLOCK, Blocks.MOSS_BLOCK);
+            case DESERT -> pick(roll, Blocks.SAND, Blocks.SAND, Blocks.SANDSTONE);
+            case CANYON -> pick(roll, Blocks.RED_SAND, Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA);
+            case GLACIER -> pick(roll, Blocks.SNOW_BLOCK, Blocks.PACKED_ICE, Blocks.GRAVEL);
+            case MEADOW -> pick(roll, Blocks.GRASS_BLOCK, Blocks.GRASS_BLOCK, Blocks.GRAVEL);
+            case AUTUMN -> pick(roll, Blocks.COARSE_DIRT, Blocks.GRAVEL, Blocks.PODZOL);
+            case MANGROVE -> pick(roll, Blocks.MUD, Blocks.MUDDY_MANGROVE_ROOTS);
+            case MUSHROOM -> pick(roll, Blocks.MYCELIUM, Blocks.MYCELIUM, Blocks.GRAVEL);
+            case BRAIDED -> pick(roll, Blocks.GRAVEL, Blocks.GRAVEL, Blocks.SAND);
+            case DRY -> pick(roll, Blocks.COARSE_DIRT, Blocks.PACKED_MUD, Blocks.GRAVEL);
+            case VOLCANIC -> pick(roll, Blocks.BASALT, Blocks.BLACKSTONE, Blocks.TUFF);
+            case TROPICAL -> Blocks.SAND;
+            default -> roll < 0.5 ? Blocks.SAND : Blocks.GRAVEL;
+        };
+    }
+
+    /** The top of a cut bank, or null to keep what is there. */
+    private Block bankGround(double roll) {
+        return switch (this.style[0]) {
+            case MOUNTAIN -> roll < 0.6 ? Blocks.GRASS_BLOCK : pick((roll - 0.6) / 0.4, Blocks.STONE, Blocks.ANDESITE, Blocks.MOSSY_COBBLESTONE);
+            case SWAMP -> roll < 0.7 ? Blocks.GRASS_BLOCK : Blocks.MUD;
+            case JUNGLE -> roll < 0.8 ? Blocks.GRASS_BLOCK : Blocks.MOSS_BLOCK;
+            case DESERT -> roll < 0.8 ? Blocks.SAND : Blocks.SANDSTONE;
+            case CANYON -> pick(roll, Blocks.TERRACOTTA, Blocks.ORANGE_TERRACOTTA, Blocks.RED_TERRACOTTA, Blocks.RED_SAND);
+            case GLACIER -> roll < 0.75 ? Blocks.SNOW_BLOCK : Blocks.PACKED_ICE;
+            case AUTUMN -> roll < 0.7 ? Blocks.GRASS_BLOCK : Blocks.PODZOL;
+            case MANGROVE -> roll < 0.6 ? Blocks.MUD : Blocks.GRASS_BLOCK;
+            case MUSHROOM -> Blocks.MYCELIUM;
+            case DRY -> pick(roll, Blocks.COARSE_DIRT, Blocks.DIRT, Blocks.PACKED_MUD);
+            case VOLCANIC -> pick(roll, Blocks.BASALT, Blocks.BLACKSTONE, Blocks.TUFF, Blocks.SMOOTH_BASALT);
+            case TROPICAL -> roll < 0.6 ? Blocks.SAND : Blocks.GRASS_BLOCK;
+            default -> Blocks.GRASS_BLOCK;
+        };
+    }
+
+    private static boolean natural(BlockState g) {
+        return g.is(Blocks.DIRT) || g.is(Blocks.STONE) || g.is(Blocks.GRASS_BLOCK) || g.is(Blocks.COARSE_DIRT)
+            || g.is(Blocks.SAND) || g.is(Blocks.GRAVEL) || g.is(Blocks.PODZOL) || g.is(Blocks.SNOW_BLOCK);
+    }
+
+    /** A two block plant like tall grass or a large fern. */
+    private static void tall(Canvas canvas, int x, int y, int z, Block block) {
+        if (!canvas.air(x, y, z) || !canvas.air(x, y + 1, z)) {
+            return;
+        }
+        canvas.set(x, y, z, block.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER));
+        canvas.set(x, y + 1, z, block.defaultBlockState().setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.UPPER));
+    }
+
+    private static void column(Canvas canvas, int x, int y, int z, Block block, int height) {
+        for (int k = 0; k < height && canvas.air(x, y + k, z); k++) {
+            canvas.set(x, y + k, z, block.defaultBlockState());
+        }
+    }
+
+    /** Plants and stones on the banks of the river types other than the classic one. */
+    private void styledBank(Canvas canvas, int x, int y, int z, boolean nearWater, Random random) {
+        double v = this.vegetation[0];
+        double roll = random.nextDouble();
+        double r2 = random.nextDouble();
+        boolean water = nearWater && this.touchesWater(canvas, x, y - 1, z);
+        if (roll < this.rocks[0] * 0.03 * (this.is(MOUNTAIN) ? 3 : 1)) {
+            Block rock = switch (this.style[0]) {
+                case DESERT -> Blocks.SANDSTONE;
+                case CANYON -> Blocks.TERRACOTTA;
+                case GLACIER -> Blocks.PACKED_ICE;
+                case VOLCANIC -> Blocks.BASALT;
+                default -> r2 < 0.5 ? Blocks.MOSSY_COBBLESTONE : Blocks.COBBLESTONE;
+            };
+            column(canvas, x, y, z, rock, 1 + random.nextInt(this.is(MOUNTAIN) ? 2 : 1));
+            return;
+        }
+        if (roll > v) {
+            if (this.is(GLACIER)) {
+                canvas.setIfFree(x, y, z, Blocks.SNOW.defaultBlockState());
+            }
+            return;
+        }
+        roll /= Math.max(0.001, v);
+        switch (this.style[0]) {
+            case MOUNTAIN -> {
+                if (roll < 0.35) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.FERN : Blocks.SHORT_GRASS).defaultBlockState());
+                } else if (roll < 0.45) {
+                    tall(canvas, x, y, z, Blocks.LARGE_FERN);
+                } else if (roll < 0.55) {
+                    canvas.set(x, y, z, Blocks.MOSS_CARPET.defaultBlockState());
+                }
+            }
+            case SWAMP -> {
+                if (water && roll < 0.25) {
+                    canvas.set(x, y, z, Blocks.BIG_DRIPLEAF.defaultBlockState());
+                } else if (roll < 0.45) {
+                    canvas.set(x, y, z, Blocks.SHORT_GRASS.defaultBlockState());
+                } else if (roll < 0.55) {
+                    canvas.set(x, y, z, Blocks.BLUE_ORCHID.defaultBlockState());
+                } else if (roll < 0.65) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.RED_MUSHROOM : Blocks.BROWN_MUSHROOM).defaultBlockState());
+                } else if (water && roll < 0.8) {
+                    column(canvas, x, y, z, Blocks.SUGAR_CANE, 1 + random.nextInt(3));
+                }
+            }
+            case JUNGLE -> {
+                if (roll < 0.2) {
+                    column(canvas, x, y, z, Blocks.BAMBOO, 3 + random.nextInt(6));
+                } else if (roll < 0.4) {
+                    tall(canvas, x, y, z, Blocks.LARGE_FERN);
+                } else if (roll < 0.6) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.FERN : Blocks.SHORT_GRASS).defaultBlockState());
+                } else if (roll < 0.72) {
+                    canvas.set(x, y, z, Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true));
+                } else if (water && roll < 0.85) {
+                    column(canvas, x, y, z, Blocks.SUGAR_CANE, 2 + random.nextInt(2));
+                }
+            }
+            case DESERT -> {
+                if (water && roll < 0.4) {
+                    column(canvas, x, y, z, Blocks.SUGAR_CANE, 1 + random.nextInt(3));
+                } else if (roll < 0.55) {
+                    canvas.set(x, y, z, Blocks.DEAD_BUSH.defaultBlockState());
+                } else if (roll < 0.62 && !nearWater) {
+                    column(canvas, x, y, z, Blocks.CACTUS, 1 + random.nextInt(3));
+                } else if (roll < 0.75) {
+                    canvas.set(x, y, z, Blocks.SHORT_DRY_GRASS.defaultBlockState());
+                }
+            }
+            case CANYON -> {
+                if (roll < 0.25) {
+                    canvas.set(x, y, z, Blocks.DEAD_BUSH.defaultBlockState());
+                } else if (roll < 0.35) {
+                    canvas.set(x, y, z, Blocks.SHORT_DRY_GRASS.defaultBlockState());
+                }
+            }
+            case GLACIER -> {
+                if (roll < 0.15) {
+                    canvas.set(x, y, z, Blocks.SWEET_BERRY_BUSH.defaultBlockState());
+                } else {
+                    canvas.setIfFree(x, y, z, Blocks.SNOW.defaultBlockState());
+                }
+            }
+            case MEADOW -> {
+                if (roll < 0.45) {
+                    canvas.set(x, y, z, pick(r2, Blocks.POPPY, Blocks.DANDELION, Blocks.CORNFLOWER, Blocks.OXEYE_DAISY,
+                        Blocks.ALLIUM, Blocks.AZURE_BLUET, Blocks.LILY_OF_THE_VALLEY).defaultBlockState());
+                } else if (roll < 0.6) {
+                    canvas.set(x, y, z, Blocks.PINK_PETALS.defaultBlockState());
+                } else if (roll < 0.72) {
+                    tall(canvas, x, y, z, r2 < 0.5 ? Blocks.TALL_GRASS : r2 < 0.75 ? Blocks.LILAC : Blocks.PEONY);
+                } else if (water && roll < 0.82) {
+                    column(canvas, x, y, z, Blocks.SUGAR_CANE, 1 + random.nextInt(3));
+                } else {
+                    canvas.set(x, y, z, Blocks.SHORT_GRASS.defaultBlockState());
+                }
+            }
+            case AUTUMN -> {
+                if (roll < 0.45) {
+                    canvas.set(x, y, z, Blocks.LEAF_LITTER.defaultBlockState());
+                } else if (roll < 0.6) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.BUSH : Blocks.FERN).defaultBlockState());
+                } else if (roll < 0.7) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.RED_MUSHROOM : Blocks.BROWN_MUSHROOM).defaultBlockState());
+                } else if (roll < 0.78) {
+                    canvas.set(x, y, z, Blocks.FIREFLY_BUSH.defaultBlockState());
+                } else if (roll < 0.85) {
+                    canvas.set(x, y, z, Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true));
+                }
+            }
+            case MANGROVE -> {
+                if (roll < 0.25) {
+                    column(canvas, x, y, z, Blocks.MANGROVE_ROOTS, 1 + random.nextInt(2));
+                } else if (roll < 0.45) {
+                    canvas.set(x, y, z, Blocks.MANGROVE_PROPAGULE.defaultBlockState());
+                } else if (roll < 0.65) {
+                    canvas.set(x, y, z, Blocks.SHORT_GRASS.defaultBlockState());
+                } else if (roll < 0.75) {
+                    canvas.set(x, y, z, Blocks.MANGROVE_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true));
+                }
+            }
+            case MUSHROOM -> {
+                if (roll < 0.5) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.RED_MUSHROOM : Blocks.BROWN_MUSHROOM).defaultBlockState());
+                } else if (roll < 0.58) {
+                    // A tiny mushroom: a stem with a cap block
+                    column(canvas, x, y, z, Blocks.MUSHROOM_STEM, 1 + random.nextInt(2));
+                    int top = y;
+                    while (canvas.get(x, top, z).is(Blocks.MUSHROOM_STEM)) {
+                        top++;
+                    }
+                    canvas.setIfFree(x, top, z, (r2 < 0.5 ? Blocks.RED_MUSHROOM_BLOCK : Blocks.BROWN_MUSHROOM_BLOCK).defaultBlockState());
+                }
+            }
+            case BRAIDED -> {
+                if (roll < 0.5) {
+                    canvas.set(x, y, z, Blocks.SHORT_GRASS.defaultBlockState());
+                } else if (water && roll < 0.7) {
+                    column(canvas, x, y, z, Blocks.SUGAR_CANE, 1 + random.nextInt(2));
+                } else if (roll < 0.8) {
+                    canvas.set(x, y, z, Blocks.BUSH.defaultBlockState());
+                }
+            }
+            case DRY -> {
+                if (roll < 0.35) {
+                    canvas.set(x, y, z, Blocks.DEAD_BUSH.defaultBlockState());
+                } else if (roll < 0.6) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.SHORT_DRY_GRASS : Blocks.TALL_DRY_GRASS).defaultBlockState());
+                }
+            }
+            case VOLCANIC -> {
+                if (roll < 0.1) {
+                    canvas.set(x, y, z, Blocks.MAGMA_BLOCK.defaultBlockState());
+                } else if (roll < 0.18) {
+                    canvas.set(x, y, z, Blocks.DEAD_BUSH.defaultBlockState());
+                }
+            }
+            case TROPICAL -> {
+                if (water && roll < 0.35) {
+                    column(canvas, x, y, z, Blocks.SUGAR_CANE, 2 + random.nextInt(2));
+                } else if (roll < 0.5) {
+                    column(canvas, x, y, z, Blocks.BAMBOO, 3 + random.nextInt(5));
+                } else if (roll < 0.7) {
+                    canvas.set(x, y, z, (r2 < 0.5 ? Blocks.FERN : Blocks.SHORT_GRASS).defaultBlockState());
+                } else if (roll < 0.78) {
+                    canvas.set(x, y, z, Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT, true));
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    /** What grows in and floats on the water of the river types other than the classic one. */
+    private void styledWater(Canvas canvas, int x, int level, int z, int bottom, double r, boolean rapid, Random random) {
+        double v = this.vegetation[0];
+        int deep = level - bottom;
+        double roll = random.nextDouble();
+        double r2 = random.nextDouble();
+        switch (this.style[0]) {
+            case MOUNTAIN -> {
+                if (roll < this.rocks[0] * 0.08) {
+                    column(canvas, x, bottom + 1, z, r2 < 0.5 ? Blocks.MOSSY_COBBLESTONE : Blocks.ANDESITE, deep + 1 + random.nextInt(2));
+                } else if (roll < 0.35) {
+                    canvas.setIfFree(x, level + 1, z, Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState());
+                }
+            }
+            case SWAMP -> {
+                if (roll < v * 0.35 && canvas.air(x, level + 1, z)) {
+                    canvas.set(x, level + 1, z, Blocks.LILY_PAD.defaultBlockState());
+                } else if (deep >= 2 && roll < v * 0.6) {
+                    canvas.set(x, bottom + 1, z, Blocks.SEAGRASS.defaultBlockState());
+                }
+            }
+            case JUNGLE, TROPICAL -> {
+                if (this.is(TROPICAL) && deep >= 2 && roll < v * 0.12) {
+                    Block coral = pick(r2, Blocks.TUBE_CORAL, Blocks.BRAIN_CORAL, Blocks.BUBBLE_CORAL, Blocks.FIRE_CORAL,
+                        Blocks.HORN_CORAL, Blocks.TUBE_CORAL_FAN, Blocks.BRAIN_CORAL_FAN, Blocks.FIRE_CORAL_FAN);
+                    canvas.set(x, bottom + 1, z, coral.defaultBlockState());
+                } else if (this.is(TROPICAL) && deep >= 2 && roll < v * 0.2) {
+                    canvas.set(x, bottom + 1, z, Blocks.SEA_PICKLE.defaultBlockState()
+                        .setValue(BlockStateProperties.PICKLES, 1 + random.nextInt(4)));
+                } else if (deep >= 2 && roll < v * 0.45) {
+                    canvas.set(x, bottom + 1, z, Blocks.SEAGRASS.defaultBlockState());
+                } else if (this.is(JUNGLE) && roll > 1 - v * 0.15 && canvas.air(x, level + 1, z)) {
+                    canvas.set(x, level + 1, z, Blocks.LILY_PAD.defaultBlockState());
+                }
+            }
+            case GLACIER -> {
+                // Ice floes drifting on the water
+                if (Fx.noise(x / 3.0, 0, z / 3.0, this.variant[0] + 31) > 0.25) {
+                    canvas.set(x, level, z, (r2 < 0.3 ? Blocks.PACKED_ICE : r2 < 0.4 ? Blocks.BLUE_ICE : Blocks.ICE).defaultBlockState());
+                    if (roll < 0.3) {
+                        canvas.setIfFree(x, level + 1, z, Blocks.SNOW.defaultBlockState());
+                    }
+                }
+            }
+            case MEADOW, AUTUMN -> {
+                if (deep >= 2 && roll < v * 0.3) {
+                    canvas.set(x, bottom + 1, z, Blocks.SEAGRASS.defaultBlockState());
+                } else if (!rapid && roll > 1 - v * 0.1 && canvas.air(x, level + 1, z)) {
+                    canvas.set(x, level + 1, z, (this.is(AUTUMN) && r2 < 0.6 ? Blocks.LEAF_LITTER : Blocks.LILY_PAD).defaultBlockState());
+                }
+            }
+            case MANGROVE -> {
+                if (r > 0.55 && roll < v * 0.25) {
+                    // Roots standing in the water near the edge
+                    for (int y = bottom + 1; y <= level + 1 + random.nextInt(2); y++) {
+                        canvas.set(x, y, z, Blocks.MANGROVE_ROOTS.defaultBlockState()
+                            .setValue(BlockStateProperties.WATERLOGGED, y <= level));
+                    }
+                } else if (roll > 1 - v * 0.2 && canvas.air(x, level + 1, z)) {
+                    canvas.set(x, level + 1, z, Blocks.LILY_PAD.defaultBlockState());
+                }
+            }
+            case MUSHROOM -> {
+                if (roll < v * 0.1 && canvas.air(x, level + 1, z)) {
+                    canvas.set(x, level + 1, z, Blocks.LILY_PAD.defaultBlockState());
+                } else if (deep >= 2 && roll < v * 0.3) {
+                    canvas.set(x, bottom + 1, z, Blocks.SEAGRASS.defaultBlockState());
+                }
+            }
+            case DESERT, CANYON, BRAIDED -> {
+                if (rapid && roll < 0.2) {
+                    canvas.setIfFree(x, level + 1, z, Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState());
+                } else if (deep >= 2 && roll < v * 0.15) {
+                    canvas.set(x, bottom + 1, z, Blocks.SEAGRASS.defaultBlockState());
+                }
+            }
+            case DRY -> {
+                // Pebbles and dead bushes in the empty bed
+                if (roll < this.rocks[0] * 0.1) {
+                    canvas.setIfFree(x, bottom + 1, z, (r2 < 0.5 ? Blocks.COBBLESTONE : Blocks.MOSSY_COBBLESTONE).defaultBlockState());
+                } else if (roll < this.rocks[0] * 0.1 + v * 0.06) {
+                    canvas.setIfFree(x, bottom + 1, z, Blocks.DEAD_BUSH.defaultBlockState());
+                }
+            }
+            case VOLCANIC -> {
+                if (roll < this.rocks[0] * 0.05) {
+                    column(canvas, x, bottom + 1, z, Blocks.BASALT, deep + 1 + random.nextInt(2));
+                } else if (roll < 0.04) {
+                    canvas.setIfFree(x, level + 2 + random.nextInt(3), z, Blocks.WHITE_STAINED_GLASS_PANE.defaultBlockState());
+                }
+            }
+            default -> {
+            }
+        }
     }
 
 }
