@@ -40,7 +40,8 @@ final class ShapePack {
 
     /** Shapes added later, kept at the end so the indices of the older shapes stay the same. */
     static final List<PackShape> LATE_SHAPES = Stream.<PackShape>concat(Stream.of(new FunShapes.Rainbow()),
-        Stream.concat(RockShapes.stacked().stream(), CandyShapes.all().stream())).toList();
+        Stream.of(RockShapes.stacked(), CandyShapes.all(), MusicShapes.all(), FoodShapes.all(), AutumnShapes.all())
+            .flatMap(List::stream)).toList();
 
     static final List<PackShape> SHAPES = Stream.of(OWN_SHAPES, FunShapes.all(), ThemedShapes.all(), SweetShapes.all(),
         WorldShapes.all(), RockShapes.all(), LATE_SHAPES).flatMap(List::stream).toList();
@@ -53,9 +54,28 @@ final class ShapePack {
         SweetShapes.all().stream().map(shape -> "sweets"),
         WorldShapes.all().stream().map(shape -> WorldShapes.category(shape.key())),
         RockShapes.all().stream().map(shape -> "rocks"),
-        LATE_SHAPES.stream().map(shape -> shape instanceof RockShapes.Rock ? "rocks"
-            : shape.getClass().getEnclosingClass() == CandyShapes.class ? "sweets" : "fun")
+        LATE_SHAPES.stream().map(ShapePack::lateCategory)
     ).flatMap(s -> s).toList();
+
+    private static String lateCategory(PackShape shape) {
+        Class<?> group = shape.getClass().getEnclosingClass();
+        if (group == RockShapes.class) {
+            return "rocks";
+        }
+        if (group == CandyShapes.class) {
+            return "sweets";
+        }
+        if (group == MusicShapes.class) {
+            return "music";
+        }
+        if (group == FoodShapes.class) {
+            return "food";
+        }
+        if (group == AutumnShapes.class) {
+            return "autumn";
+        }
+        return "fun";
+    }
 
     // ---- Shared helpers ----
 

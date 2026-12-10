@@ -29,7 +29,7 @@ public final class ShapePicker {
 
     private static final String POPUP = "philiox_shape_picker";
     private static final String[] CATEGORIES = {"all", "axiom", "basic", "rocks", "objects", "fun", "holidays", "themed",
-        "sweets", "ocean", "medieval", "space", "nature", "brush"};
+        "sweets", "food", "music", "autumn", "ocean", "medieval", "space", "nature", "brush"};
     private static final Map<String, String> CATEGORY_OVERRIDES = Map.ofEntries(
         Map.entry("santa_hat", "holidays"), Map.entry("witch_hat", "holidays"), Map.entry("pumpkin", "holidays"),
         Map.entry("snowman", "holidays"), Map.entry("gift", "holidays"), Map.entry("candy_cane", "holidays"),

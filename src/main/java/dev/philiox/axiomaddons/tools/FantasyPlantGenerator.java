@@ -13,7 +13,8 @@ import java.util.Random;
  */
 public final class FantasyPlantGenerator {
 
-    public static final String[] TYPE_KEYS = {"bell", "umbrella", "tiered", "glow", "alien_flower", "bulbs", "jelly", "spiral", "tentacles", "fern", "mixed"};
+    public static final String[] TYPE_KEYS = {"bell", "umbrella", "tiered", "glow", "alien_flower", "bulbs", "jelly", "spiral", "tentacles", "fern", "mixed",
+        "fly_agaric", "porcini", "chanterelle", "morel", "puffball", "inkcap", "bracket", "cluster", "parasol"};
     public static final int BELL = 0;
     public static final int UMBRELLA = 1;
     public static final int TIERED = 2;
@@ -25,6 +26,15 @@ public final class FantasyPlantGenerator {
     public static final int TENTACLES = 8;
     public static final int FERN = 9;
     public static final int MIXED = 10;
+    public static final int FLY_AGARIC = 11;
+    public static final int PORCINI = 12;
+    public static final int CHANTERELLE = 13;
+    public static final int MOREL = 14;
+    public static final int PUFFBALL = 15;
+    public static final int INKCAP = 16;
+    public static final int BRACKET = 17;
+    public static final int CLUSTER = 18;
+    public static final int PARASOL = 19;
 
     /** -1 natural colours, otherwise an {@link Fx} colour index. */
     public int colour = -1;
@@ -51,7 +61,11 @@ public final class FantasyPlantGenerator {
                 z = az + (int) Math.round(Math.sin(a) * d);
             }
             int y = this.ground(x, ay, z);
-            int type = this.type == MIXED ? this.random.nextInt(MIXED) : this.type;
+            int type = this.type;
+            if (type == MIXED) {
+                type = this.random.nextInt(TYPE_KEYS.length - 1);
+                type = type >= MIXED ? type + 1 : type;
+            }
             int h = Math.max(4, (int) Math.round(this.height * (i == 0 ? 1 : 0.55 + this.random.nextDouble() * 0.6)));
             this.plant(type, x, y, z, h);
         }
@@ -131,6 +145,15 @@ public final class FantasyPlantGenerator {
             case SPIRAL -> this.spiral(x, y, z, h);
             case TENTACLES -> this.tentacles(x, y, z, h);
             case FERN -> this.fern(x, y, z, h);
+            case FLY_AGARIC -> this.flyAgaric(x, y, z, h);
+            case PORCINI -> this.porcini(x, y, z, h);
+            case CHANTERELLE -> this.chanterelle(x, y, z, h);
+            case MOREL -> this.morel(x, y, z, h);
+            case PUFFBALL -> this.puffball(x, y, z, h);
+            case INKCAP -> this.inkcap(x, y, z, h);
+            case BRACKET -> this.bracket(x, y, z, h);
+            case CLUSTER -> this.cluster(x, y, z, h);
+            case PARASOL -> this.parasol(x, y, z, h);
             default -> this.bell(x, y, z, h);
         }
     }
@@ -474,5 +497,257 @@ public final class FantasyPlantGenerator {
         }
         // Curled fiddleheads in the middle
         this.set(x, y + 1 + (int) (h * 0.15) + 1, z, this.glow > 0.3 ? this.glowBlock() : Blocks.MOSS_BLOCK.defaultBlockState());
+    }
+
+    // ---- More mushrooms ----
+
+    private interface Voxel {
+        Block at(double dx, double dy, double dz);
+    }
+
+    /** Fills a box around a centre with whatever the voxel function returns. */
+    private void fill(double cx, double cy, double cz, int r, int down, int up, Voxel voxel) {
+        int bx = (int) Math.floor(cx);
+        int by = (int) Math.floor(cy);
+        int bz = (int) Math.floor(cz);
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                for (int dy = -down; dy <= up; dy++) {
+                    Block block = voxel.at(dx + bx + 0.5 - cx, dy + by + 0.5 - cy, dz + bz + 0.5 - cz);
+                    if (block != null) {
+                        this.set(bx + dx, by + dy, bz + dz, block);
+                    }
+                }
+            }
+        }
+    }
+
+    private Block pick(Block natural, int step, boolean light) {
+        return this.natural() ? natural : light ? this.col(step).light() : this.col(step).core();
+    }
+
+    /** Red cap with white spots, white stem with a skirt. */
+    private void flyAgaric(int x, int y, int z, int h) {
+        double stemR = Math.max(1, h / 9.0);
+        double[] top = this.stem(x, y, z, h, stemR, this.pick(Blocks.MUSHROOM_STEM, 2, true));
+        // Skirt hanging from the upper stem
+        double skirtY = y + 1 + h * 0.72;
+        this.fill(top[0], skirtY, top[2], (int) Math.ceil(stemR * 2.2), 2, 0, (dx, dy, dz) -> {
+            double r = Math.sqrt(dx * dx + dz * dz);
+            return r > stemR && r <= stemR * 1.6 - dy * 0.3 && dy <= 0 ? this.pick(Blocks.WHITE_WOOL, 2, true) : null;
+        });
+        double r = h * 0.48;
+        double capH = h * 0.38;
+        this.fill(top[0], top[1] - capH * 0.25, top[2], (int) Math.ceil(r), 1, (int) Math.ceil(capH), (dx, dy, dz) -> {
+            double d = Math.sqrt(dx * dx + dz * dz) / r;
+            if (d > 1 || dy < 0) {
+                return null;
+            }
+            double outer = capH * Math.pow(1 - d * d, 0.6);
+            if (dy > outer || dy < outer - 2.2) {
+                return dy < 1 && d < 0.95 ? this.pick(Blocks.MUSHROOM_STEM, 2, true) : null;
+            }
+            boolean spot = Fx.noise((top[0] + dx) / 2.2, (top[1] + dy) / 2.2, (top[2] + dz) / 2.2, this.seed + 70) > 0.45;
+            return spot ? this.pick(Blocks.WHITE_WOOL, 2, true) : this.pick(Blocks.RED_MUSHROOM_BLOCK, 0, false);
+        });
+    }
+
+    /** Fat bulging stem and a thick brown bun of a cap. */
+    private void porcini(int x, int y, int z, int h) {
+        double r = h * 0.42;
+        double stemH = h * 0.72;
+        Block stem = this.pick(Blocks.SMOOTH_SANDSTONE, 2, true);
+        this.fill(x + 0.5, y + 1, z + 0.5, (int) Math.ceil(h * 0.3), 0, (int) Math.ceil(stemH), (dx, dy, dz) -> {
+            double t = dy / stemH;
+            double radius = h * (0.17 + 0.12 * Math.sin(Math.min(1, t * 1.6 + 0.2) * Math.PI) * (1 - t * 0.5));
+            return Math.sqrt(dx * dx + dz * dz) <= radius ? stem : null;
+        });
+        double capH = h * 0.36;
+        double capY = y + 1 + stemH - capH * 0.3;
+        this.fill(x + 0.5, capY, z + 0.5, (int) Math.ceil(r), 0, (int) Math.ceil(capH), (dx, dy, dz) -> {
+            double d = Math.sqrt(dx * dx + dz * dz) / r;
+            if (d > 1) {
+                return null;
+            }
+            double outer = capH * Math.pow(1 - Math.pow(d, 2.5), 0.5);
+            if (dy > outer) {
+                return null;
+            }
+            return dy < 1.2 ? this.pick(Blocks.YELLOW_TERRACOTTA, 1, true) : this.pick(Blocks.BROWN_TERRACOTTA, 0, false);
+        });
+    }
+
+    /** An orange funnel with a wavy rim and ridges running down. */
+    private void chanterelle(int x, int y, int z, int h) {
+        double maxR = h * 0.5;
+        this.fill(x + 0.5, y + 1, z + 0.5, (int) Math.ceil(maxR * 1.15), 0, h, (dx, dy, dz) -> {
+            double t = dy / (double) h;
+            double angle = Math.atan2(dz, dx);
+            double radius = 0.9 + Math.pow(t, 1.7) * maxR * (1 + 0.14 * Math.sin(angle * 5 + this.seed));
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > radius) {
+                return null;
+            }
+            // Hollow on top like a funnel
+            double dip = Math.max(0, 1 - d / radius) * h * 0.25;
+            if (dy > h - dip) {
+                return null;
+            }
+            boolean ridge = Math.sin(angle * 14) > 0.5 && d > radius - 1.3;
+            return ridge ? this.pick(Blocks.ORANGE_TERRACOTTA, 1, false) : this.pick(Blocks.ORANGE_CONCRETE, 0, false);
+        });
+    }
+
+    /** A pale stem and a pointed honeycomb cap with dark pits. */
+    private void morel(int x, int y, int z, int h) {
+        double stemH = h * 0.35;
+        double stemR = Math.max(1, h * 0.12);
+        Block stem = this.pick(Blocks.SMOOTH_SANDSTONE, 2, true);
+        this.tube(x + 0.5, y + 1, z + 0.5, x + 0.5, y + 1 + stemH, z + 0.5, stemR * 1.2, stemR, stem);
+        double capH = h - stemH;
+        double capR = h * 0.24;
+        this.fill(x + 0.5, y + 1 + stemH - 1, z + 0.5, (int) Math.ceil(capR) + 1, 0, (int) Math.ceil(capH) + 1, (dx, dy, dz) -> {
+            double t = dy / capH;
+            if (t > 1) {
+                return null;
+            }
+            double radius = capR * Math.pow(Math.sin(Math.min(1, t * 0.85 + 0.15) * Math.PI), 0.75);
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > radius) {
+                return null;
+            }
+            double angle = Math.atan2(dz, dx) / (2 * Math.PI) * 7;
+            double v = dy / 2.2;
+            double u = angle + (Math.floor(v) % 2) * 0.5;
+            boolean pit = Math.abs(u - Math.round(u)) > 0.18 && Math.abs(v - Math.round(v)) > 0.2;
+            if (pit && d > radius - 1) {
+                return null;
+            }
+            return pit ? this.pick(Blocks.BROWN_TERRACOTTA, 1, false) : this.pick(Blocks.TERRACOTTA, 0, false);
+        });
+    }
+
+    /** A big round white puffball with little warts. */
+    private void puffball(int x, int y, int z, int h) {
+        double r = h * 0.45;
+        this.fill(x + 0.5, y + 1 + r * 0.9, z + 0.5, (int) Math.ceil(r), (int) Math.ceil(r), (int) Math.ceil(r), (dx, dy, dz) -> {
+            double d = Math.sqrt(dx * dx + dy * dy * 1.15 + dz * dz);
+            if (d > r) {
+                return null;
+            }
+            boolean wart = d > r - 1 && Fx.rand((int) Math.floor(dx * 3), (int) Math.floor(dy * 3), (int) Math.floor(dz * 3), this.seed) < 0.15;
+            return wart ? this.pick(Blocks.WHITE_TERRACOTTA, 1, true) : this.pick(Blocks.WHITE_CONCRETE, 0, true);
+        });
+    }
+
+    /** A tall shaggy bell that turns to black ink at the rim. */
+    private void inkcap(int x, int y, int z, int h) {
+        double stemR = Math.max(0.8, h / 14.0);
+        double[] top = this.stem(x, y, z, h, stemR, this.pick(Blocks.MUSHROOM_STEM, 2, true));
+        double capH = h * 0.45;
+        double capR = Math.max(1.5, h * 0.15);
+        this.fill(top[0], top[1] - capH, top[2], (int) Math.ceil(capR) + 1, 0, (int) Math.ceil(capH) + 1, (dx, dy, dz) -> {
+            double t = dy / capH;
+            if (t > 1) {
+                return null;
+            }
+            double radius = capR * Math.sqrt(Math.max(0, 1 - Math.pow(t, 2.5)));
+            double d = Math.sqrt(dx * dx + dz * dz);
+            if (d > radius || d < radius - 1.6 && t < 0.85) {
+                return null;
+            }
+            if (t < 0.18) {
+                return this.pick(Blocks.BLACK_CONCRETE, 3, false);
+            }
+            boolean shag = Fx.rand((int) Math.floor(dx * 2), (int) Math.floor(dy), (int) Math.floor(dz * 2), this.seed + 4) < 0.3;
+            return shag ? this.pick(Blocks.LIGHT_GRAY_WOOL, 1, true) : this.pick(Blocks.WHITE_WOOL, 0, true);
+        });
+        // Ink dripping from the rim
+        int drips = 4 + h / 4;
+        for (int i = 0; i < drips; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2;
+            int dx = (int) Math.floor(top[0] + Math.cos(a) * capR);
+            int dz = (int) Math.floor(top[2] + Math.sin(a) * capR);
+            int len = 1 + this.random.nextInt(3);
+            for (int k = 1; k <= len; k++) {
+                this.setIfFree(dx, (int) Math.floor(top[1] - capH) - k, dz,
+                    (this.natural() ? Blocks.BLACK_STAINED_GLASS_PANE : this.col(3).pane()).defaultBlockState());
+            }
+        }
+    }
+
+    /** A dead trunk with shelf fungi in coloured rings growing out of it. */
+    private void bracket(int x, int y, int z, int h) {
+        double trunkR = Math.max(1.2, h * 0.13);
+        Block wood = this.natural() ? Blocks.OAK_LOG : this.col(2).core();
+        this.tube(x + 0.5, y + 1, z + 0.5, x + 0.5, y + 1 + h, z + 0.5, trunkR * 1.2, trunkR, wood);
+        int shelves = 4 + h / 5;
+        Block[] bands = this.natural()
+            ? new Block[] {Blocks.ORANGE_TERRACOTTA, Blocks.BROWN_TERRACOTTA, Blocks.YELLOW_TERRACOTTA, Blocks.WHITE_TERRACOTTA}
+            : new Block[] {this.col(0).core(), this.col(1).core(), this.col(2).light(), this.col(3).core()};
+        for (int i = 0; i < shelves; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2;
+            double sy = y + 1 + h * (0.15 + 0.8 * this.random.nextDouble());
+            double size = trunkR + 1.5 + this.random.nextDouble() * h * 0.2;
+            double cx = x + 0.5 + Math.cos(a) * trunkR;
+            double cz = z + 0.5 + Math.sin(a) * trunkR;
+            double ca = Math.cos(a);
+            double sa = Math.sin(a);
+            this.fill(cx, sy, cz, (int) Math.ceil(size), 1, 1, (dx, dy, dz) -> {
+                double out = dx * ca + dz * sa;
+                double d = Math.sqrt(dx * dx + dz * dz);
+                if (out < 0 || d > size || dy > 0.5 || dy < -1.5 + d / size) {
+                    return null;
+                }
+                return bands[Math.floorMod((int) Math.floor(d * 0.9), bands.length)];
+            });
+        }
+    }
+
+    /** A bunch of small mushrooms growing out of one spot. */
+    private void cluster(int x, int y, int z, int h) {
+        int count = 5 + this.random.nextInt(5);
+        Block stem = this.pick(Blocks.MUSHROOM_STEM, 2, true);
+        for (int i = 0; i < count; i++) {
+            double a = this.random.nextDouble() * Math.PI * 2;
+            double lean = h * (0.1 + this.random.nextDouble() * 0.3);
+            double sh = h * (0.45 + this.random.nextDouble() * 0.55);
+            double tx = x + 0.5 + Math.cos(a) * lean;
+            double tz = z + 0.5 + Math.sin(a) * lean;
+            double ty = y + 1 + sh;
+            this.tube(x + 0.5, y + 1, z + 0.5, tx, ty, tz, Math.max(0.6, h / 18.0), Math.max(0.5, h / 22.0), stem);
+            Block cap = this.natural() ? (i % 3 == 0 ? Blocks.ORANGE_TERRACOTTA : Blocks.BROWN_MUSHROOM_BLOCK) : this.col(i).core();
+            this.cap(tx, ty, tz, Math.max(1.5, sh * 0.32), Math.max(1, sh * 0.12), cap, null);
+        }
+    }
+
+    /** A very tall thin stem with a snake skin pattern and a flat, scaly cap. */
+    private void parasol(int x, int y, int z, int h) {
+        double stemR = Math.max(0.7, h / 16.0);
+        double[] top = this.stem(x, y, z, h, stemR, this.pick(Blocks.MUSHROOM_STEM, 2, true));
+        // Brown bands on the stem
+        for (int k = 2; k < h * 0.8; k += 3) {
+            this.fill(x + 0.5, y + 1 + k, z + 0.5, (int) Math.ceil(stemR * 1.4), 0, 0, (dx, dy, dz) -> {
+                double d = Math.sqrt(dx * dx + dz * dz);
+                return d <= stemR * 1.3 && d > stemR * 0.6 && Fx.rand((int) Math.floor(dx * 4), 0, (int) Math.floor(dz * 4), this.seed + 9) < 0.5
+                    ? this.pick(Blocks.BROWN_TERRACOTTA, 1, false) : null;
+            });
+        }
+        double r = h * 0.5;
+        this.fill(top[0], top[1] - 1, top[2], (int) Math.ceil(r), 1, 3, (dx, dy, dz) -> {
+            double d = Math.sqrt(dx * dx + dz * dz) / r;
+            if (d > 1) {
+                return null;
+            }
+            double outer = 1.5 + (d < 0.18 ? 1.5 : 0) - d * 1.2;
+            if (dy > outer || dy < outer - 1.8) {
+                return null;
+            }
+            if (d < 0.18) {
+                return this.pick(Blocks.BROWN_MUSHROOM_BLOCK, 0, false);
+            }
+            boolean scale = Fx.rand((int) Math.floor(top[0] + dx), 0, (int) Math.floor(top[2] + dz), this.seed + 11) < 0.22 && dy > outer - 1;
+            return scale ? this.pick(Blocks.BROWN_TERRACOTTA, 1, false) : this.pick(Blocks.WHITE_TERRACOTTA, 0, true);
+        });
     }
 }
