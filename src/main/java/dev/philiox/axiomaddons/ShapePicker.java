@@ -145,6 +145,29 @@ public final class ShapePicker {
             return renderTest(new float[] {1, 1, 1}, test, null);
         }
     };
+    /** Only the addon shapes, counted from {@link ExtraShapes#STAR}: for the Shape Painter. */
+    private static final Source PAINTER = new Source() {
+        public String id() {
+            return "painter";
+        }
+
+        public String category(int index) {
+            return categoryOf(ExtraShapes.STAR + index);
+        }
+
+        public String key(int index) {
+            return keyOf(ExtraShapes.STAR + index);
+        }
+
+        public int iconKey(int index) {
+            return ExtraShapes.STAR + index;
+        }
+
+        public int[] icon(int index) {
+            return renderIcon(ExtraShapes.STAR + index);
+        }
+    };
+
     private static final ImString SEARCH = new ImString(64);
     private static final ImBoolean OPEN = new ImBoolean(false);
     private static String category = "all";
@@ -165,6 +188,11 @@ public final class ShapePicker {
     /** The same picker for the brush shape of Axiom's brush tools (rock, paint, sculpt, ...). */
     public static boolean drawBrush(int[] value, String[] names) {
         return draw(value, names, BRUSH);
+    }
+
+    /** The picker over the addon shapes only, for the Shape Painter; value counts from {@link ExtraShapes#STAR}. */
+    public static boolean drawPainter(int[] value, String[] names) {
+        return draw(value, names, PAINTER);
     }
 
     private static boolean draw(int[] value, String[] names, Source source) {

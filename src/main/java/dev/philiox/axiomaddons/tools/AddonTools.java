@@ -50,6 +50,7 @@ public final class AddonTools {
         ToolManager.addTool(new WorldTreeTool());
         ToolManager.addTool(new CategoryReplaceTool());
         ToolManager.addTool(new ClutterBrushTool());
+        ToolManager.addTool(new ShapePainterTool());
     }
 
 }

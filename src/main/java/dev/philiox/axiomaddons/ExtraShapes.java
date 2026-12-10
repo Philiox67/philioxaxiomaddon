@@ -432,6 +432,44 @@ public final class ExtraShapes {
         return AXIOM_SOLID_SHAPE_COUNT;
     }
 
+    /** A shape as the Shape Painter uses it: coordinates are normalized like in {@link ShapeTest}. */
+    public interface Painted {
+        boolean contains(float x, float y, float z);
+
+        /** The block the shape picks itself, or null when it has no colours or the user turned them off. */
+        @Nullable BlockState material(float x, float y, float z);
+    }
+
+    /** @param shape the shape index as the Shape Tool counts it ({@link #STAR} and up) */
+    public static @Nullable Painted painted(int shape, float sizeX, float sizeY, float sizeZ) {
+        ShapeDefinition definition;
+        try {
+            definition = createDefinition(shape, sizeX, sizeY, sizeZ);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (definition == null) {
+            return null;
+        }
+        ShapeTest test = definition.test();
+        ShapeMaterial material = definition.material();
+        return new Painted() {
+            public boolean contains(float x, float y, float z) {
+                return test.contains(x, y, z);
+            }
+
+            public @Nullable BlockState material(float x, float y, float z) {
+                return material == null ? null : material.at(x, y, z);
+            }
+        };
+    }
+
+    /** The settings object of a pack shape, for the Shape Painter's random settings, or null. */
+    public static @Nullable Object packShape(int shape) {
+        int index = shape - PACK_START;
+        return index >= 0 && index < ShapePack.SHAPES.size() ? ShapePack.SHAPES.get(index) : null;
+    }
+
     /** The definition of an addon shape at its default size, used to draw its picker icon. */
     static @Nullable ShapeDefinition previewDefinition(int shape, float[] size) {
         try {

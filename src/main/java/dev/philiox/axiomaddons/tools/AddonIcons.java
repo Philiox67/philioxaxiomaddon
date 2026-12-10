@@ -53,7 +53,7 @@ public final class AddonIcons {
     public static final char CHAIN = BASE + 35;
     public static final char WORLD_TREE = BASE + 36;
     public static final char REPLACE = BASE + 37;
-    public static final char SHADOW = BASE + 38;
+    public static final char SHAPE_PAINTER = BASE + 38;
     public static final char CLUTTER = BASE + 39;
     private static final char LAST = CLUTTER;
 
@@ -121,7 +121,7 @@ public final class AddonIcons {
             case CHAIN -> chain();
             case WORLD_TREE -> worldTree();
             case REPLACE -> replace();
-            case SHADOW -> shadow();
+            case SHAPE_PAINTER -> shapePainter();
             case CLUTTER -> clutter();
             default -> {
             }
@@ -588,14 +588,13 @@ public final class AddonIcons {
         triangleFilled(0.52f, 0.16f, 0.52f, 0.32f, 0.42f, 0.24f);
     }
 
-    private static void shadow() {
-        // Sun casting a shadow from a block
-        circleFilled(0.2f, 0.2f, 0.12f);
-        rect(0.4f, 0.42f, 0.7f, 0.72f);
-        list.addQuadFilled(x(0.7f), y(0.72f), x(0.4f), y(0.72f), x(0.66f), y(0.98f), x(0.98f), y(0.98f),
-            ImGui.getColorU32(0, 0, 0, 0.55f));
-        line(0.4f, 0.72f, 0.66f, 0.98f);
-        line(0.7f, 0.72f, 0.98f, 0.98f);
+    private static void shapePainter() {
+        // A brush painting a row of shapes: a ball, a box and a cone
+        circleFilled(0.18f, 0.82f, 0.13f);
+        rectFilled(0.38f, 0.7f, 0.6f, 0.94f);
+        list.addTriangleFilled(x(0.7f), y(0.94f), x(0.98f), y(0.94f), x(0.84f), y(0.66f), colour);
+        line(0.3f, 0.5f, 0.78f, 0.06f);
+        list.addQuadFilled(x(0.2f), y(0.6f), x(0.3f), y(0.46f), x(0.4f), y(0.54f), x(0.3f), y(0.66f), colour);
     }
 
     private static void clutter() {
