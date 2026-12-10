@@ -37,14 +37,10 @@ public final class AddonTools {
         ToolManager.addTool(new RiverTool());
         ToolManager.addTool(new MountainTool());
         ToolManager.addTool(new ErosionTool());
-        ToolManager.addTool(new VortexTool());
-        ToolManager.addTool(new SkyTool());
         ToolManager.addTool(new PortalTool());
         ToolManager.addTool(new IslandTool());
         ToolManager.addTool(new ImageTool());
         ToolManager.addTool(new FantasyPlantTool());
-        ToolManager.addTool(new AsteroidTool());
-        ToolManager.addTool(new DungeonTool());
         ToolManager.addTool(new CaveDecoTool());
         ToolManager.addTool(new CoralReefTool());
         ToolManager.addTool(new CanyonTool());
@@ -53,7 +49,6 @@ public final class AddonTools {
         ToolManager.addTool(new ChainBridgeTool());
         ToolManager.addTool(new WorldTreeTool());
         ToolManager.addTool(new CategoryReplaceTool());
-        ToolManager.addTool(new ShadowTool());
         ToolManager.addTool(new ClutterBrushTool());
     }
 

@@ -26,7 +26,7 @@ public class RiverTool extends PathEditTool {
     private static final String[] BED_KEYS = {"gravel", "sand", "clay", "mud", "mixed", "style"};
     private static final int BED_FROM_STYLE = 5;
     static final String[] STYLE_KEYS = {"classic", "mountain", "swamp", "jungle", "desert", "canyon", "glacier", "meadow",
-        "autumn", "mangrove", "mushroom", "braided", "dry", "volcanic", "tropical"};
+        "autumn", "mangrove", "mushroom", "braided", "dry", "volcanic", "tropical", "candy"};
     private static final int CLASSIC = 0;
     private static final int MOUNTAIN = 1;
     private static final int SWAMP = 2;
@@ -42,10 +42,12 @@ public class RiverTool extends PathEditTool {
     private static final int DRY = 12;
     private static final int VOLCANIC = 13;
     private static final int TROPICAL = 14;
-    private static final String[] LIQUID_KEYS = {"water", "frozen", "lava"};
+    private static final int CANDY = 15;
+    private static final String[] LIQUID_KEYS = {"water", "frozen", "lava", "chocolate", "caramel", "strawberry", "milk", "jelly"};
     private static final int WATER = 0;
     private static final int FROZEN = 1;
     private static final int LAVA = 2;
+    private static final int CHOCOLATE = 3;
 
     private final int[] width = {4};
     private final int[] depth = {3};
@@ -177,7 +179,7 @@ public class RiverTool extends PathEditTool {
                     continue;
                 }
                 for (int y = Math.max(top, level) + 2; y > bottom; y--) {
-                    canvas.set(x, y, z, y <= level ? fluid : air);
+                    canvas.set(x, y, z, y <= level ? this.fluidAt(fluid, x, y, z, seed) : air);
                 }
                 canvas.set(x, bottom, z, this.bedBlock(x, bottom, z, seed).defaultBlockState());
                 waterTops.add(new int[] {x, level, z, bottom, c.sample()});
@@ -222,7 +224,7 @@ public class RiverTool extends PathEditTool {
                 int fz = z + d.getStepZ();
                 // Curtain on the lower side, from the lower pool up to the upper water
                 for (int y = lower + 1; y <= level; y++) {
-                    canvas.set(fx, y, fz, fluid);
+                    canvas.set(fx, y, fz, this.fluidAt(fluid, fx, y, fz, seed));
                 }
                 if (this.waterfallEffects && this.liquid[0] == WATER) {
                     this.fallEffects(canvas, fx, lower, fz, d, level - lower, random);
@@ -249,6 +251,17 @@ public class RiverTool extends PathEditTool {
             if (this.liquid[0] == LAVA) {
                 if (random.nextDouble() < 0.02) {
                     canvas.setIfFree(x, level + 2 + random.nextInt(3), z, Blocks.GRAY_STAINED_GLASS_PANE.defaultBlockState());
+                }
+                continue;
+            }
+            if (this.candyLiquid()) {
+                // Sprinkles and marshmallows on the candy liquid
+                double roll = random.nextDouble();
+                if (roll < this.vegetation[0] * 0.08 && this.liquid[0] != 7) {
+                    canvas.set(x, level, z, pick(random.nextDouble(), Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIGHT_BLUE_CONCRETE,
+                        Blocks.LIME_CONCRETE, Blocks.WHITE_CONCRETE, Blocks.MAGENTA_CONCRETE).defaultBlockState());
+                } else if (roll > 1 - this.vegetation[0] * 0.03) {
+                    canvas.setIfFree(x, level + 1, z, (random.nextBoolean() ? Blocks.WHITE_WOOL : Blocks.PINK_WOOL).defaultBlockState());
                 }
                 continue;
             }
@@ -281,7 +294,7 @@ public class RiverTool extends PathEditTool {
                 canvas.set(x, level + 1, z, Blocks.LILY_PAD.defaultBlockState());
             }
         }
-        if (this.liquid[0] == WATER && !this.is(CLASSIC)) {
+        if ((this.liquid[0] == WATER || this.candyLiquid()) && !this.is(CLASSIC)) {
             for (int[] bank : banks) {
                 if (canvas.air(bank[0], bank[1] + 1, bank[2])) {
                     this.styledBank(canvas, bank[0], bank[1] + 1, bank[2], bank[3] < 15, random);
@@ -495,6 +508,8 @@ public class RiverTool extends PathEditTool {
             case BRAIDED -> n > -0.2 ? Blocks.GRAVEL : Blocks.SAND;
             case DRY -> n > 0.2 ? Blocks.PACKED_MUD : n > -0.2 ? Blocks.COARSE_DIRT : pick(roll, Blocks.GRAVEL, Blocks.MUD, Blocks.DIRT);
             case VOLCANIC -> n > 0.2 ? Blocks.MAGMA_BLOCK : n > -0.2 ? Blocks.BASALT : Blocks.BLACKSTONE;
+            case CANDY -> n > 0.25 ? Blocks.PINK_CONCRETE_POWDER : n > -0.15 ? Blocks.WHITE_CONCRETE_POWDER : n > -0.4 ? Blocks.LIGHT_BLUE_CONCRETE_POWDER
+                : pick(roll, Blocks.RED_CONCRETE, Blocks.YELLOW_CONCRETE, Blocks.LIME_CONCRETE, Blocks.MAGENTA_CONCRETE);
             default -> n > 0.3 ? Blocks.GRAVEL : n > -0.1 ? Blocks.SAND : n > -0.4 ? Blocks.CLAY : Blocks.MOSSY_COBBLESTONE;
         };
     }
@@ -516,6 +531,7 @@ public class RiverTool extends PathEditTool {
             case DRY -> pick(roll, Blocks.COARSE_DIRT, Blocks.PACKED_MUD, Blocks.GRAVEL);
             case VOLCANIC -> pick(roll, Blocks.BASALT, Blocks.BLACKSTONE, Blocks.TUFF);
             case TROPICAL -> Blocks.SAND;
+            case CANDY -> pick(roll, Blocks.WHITE_CONCRETE_POWDER, Blocks.WHITE_CONCRETE_POWDER, Blocks.PINK_CONCRETE_POWDER);
             default -> roll < 0.5 ? Blocks.SAND : Blocks.GRAVEL;
         };
     }
@@ -535,13 +551,15 @@ public class RiverTool extends PathEditTool {
             case DRY -> pick(roll, Blocks.COARSE_DIRT, Blocks.DIRT, Blocks.PACKED_MUD);
             case VOLCANIC -> pick(roll, Blocks.BASALT, Blocks.BLACKSTONE, Blocks.TUFF, Blocks.SMOOTH_BASALT);
             case TROPICAL -> roll < 0.6 ? Blocks.SAND : Blocks.GRASS_BLOCK;
+            case CANDY -> roll < 0.5 ? Blocks.PINK_CONCRETE_POWDER : roll < 0.8 ? Blocks.WHITE_CONCRETE_POWDER : Blocks.LIGHT_BLUE_CONCRETE_POWDER;
             default -> Blocks.GRASS_BLOCK;
         };
     }
 
     private static boolean natural(BlockState g) {
         return g.is(Blocks.DIRT) || g.is(Blocks.STONE) || g.is(Blocks.GRASS_BLOCK) || g.is(Blocks.COARSE_DIRT)
-            || g.is(Blocks.SAND) || g.is(Blocks.GRAVEL) || g.is(Blocks.PODZOL) || g.is(Blocks.SNOW_BLOCK);
+            || g.is(Blocks.SAND) || g.is(Blocks.GRAVEL) || g.is(Blocks.PODZOL) || g.is(Blocks.SNOW_BLOCK)
+            || g.is(Blocks.PINK_CONCRETE_POWDER) || g.is(Blocks.WHITE_CONCRETE_POWDER) || g.is(Blocks.LIGHT_BLUE_CONCRETE_POWDER);
     }
 
     /** A two block plant like tall grass or a large fern. */
@@ -571,6 +589,7 @@ public class RiverTool extends PathEditTool {
                 case CANYON -> Blocks.TERRACOTTA;
                 case GLACIER -> Blocks.PACKED_ICE;
                 case VOLCANIC -> Blocks.BASALT;
+                case CANDY -> pick(r2, Blocks.PINK_WOOL, Blocks.WHITE_WOOL, Blocks.LIGHT_BLUE_WOOL);
                 default -> r2 < 0.5 ? Blocks.MOSSY_COBBLESTONE : Blocks.COBBLESTONE;
             };
             column(canvas, x, y, z, rock, 1 + random.nextInt(this.is(MOUNTAIN) ? 2 : 1));
@@ -718,6 +737,7 @@ public class RiverTool extends PathEditTool {
                     canvas.set(x, y, z, Blocks.DEAD_BUSH.defaultBlockState());
                 }
             }
+            case CANDY -> this.candyBank(canvas, x, y, z, roll, r2, random);
             case TROPICAL -> {
                 if (water && roll < 0.35) {
                     column(canvas, x, y, z, Blocks.SUGAR_CANE, 2 + random.nextInt(2));
@@ -810,6 +830,20 @@ public class RiverTool extends PathEditTool {
                     canvas.set(x, bottom + 1, z, Blocks.SEAGRASS.defaultBlockState());
                 }
             }
+            case CANDY -> {
+                Block gummy = pick(r2, Blocks.RED_STAINED_GLASS, Blocks.ORANGE_STAINED_GLASS, Blocks.LIME_STAINED_GLASS,
+                    Blocks.YELLOW_STAINED_GLASS, Blocks.PURPLE_STAINED_GLASS, Blocks.PINK_STAINED_GLASS);
+                if (deep >= 2 && roll < v * 0.2) {
+                    // Gummy candy on the bed
+                    canvas.set(x, bottom + 1, z, gummy.defaultBlockState());
+                } else if (roll > 1 - v * 0.06 && canvas.air(x, level + 1, z)) {
+                    // Floating marshmallows
+                    canvas.set(x, level, z, (r2 < 0.6 ? Blocks.WHITE_WOOL : Blocks.PINK_WOOL).defaultBlockState());
+                } else if (rapid && roll < 0.25) {
+                    canvas.setIfFree(x, level + 1, z, pick(r2, Blocks.PINK_STAINED_GLASS_PANE, Blocks.WHITE_STAINED_GLASS_PANE,
+                        Blocks.LIGHT_BLUE_STAINED_GLASS_PANE).defaultBlockState());
+                }
+            }
             case DRY -> {
                 // Pebbles and dead bushes in the empty bed
                 if (roll < this.rocks[0] * 0.1) {
@@ -830,4 +864,66 @@ public class RiverTool extends PathEditTool {
         }
     }
 
+
+    private boolean candyLiquid() {
+        return this.liquid[0] >= CHOCOLATE;
+    }
+
+    /** The liquid at a block: water and lava as they are, the candy liquids as solid blocks with swirls. */
+    private BlockState fluidAt(BlockState fluid, int x, int y, int z, long seed) {
+        if (!this.candyLiquid() || fluid.isAir()) {
+            return fluid;
+        }
+        double n = Fx.noise(x / 5.0, y / 3.0, z / 5.0, seed + 41);
+        Block block = switch (this.liquid[0]) {
+            case CHOCOLATE -> n > 0.35 ? Blocks.BROWN_TERRACOTTA : n < -0.55 ? Blocks.BROWN_CONCRETE_POWDER : Blocks.BROWN_CONCRETE;
+            case 4 -> n > 0.3 ? Blocks.ORANGE_TERRACOTTA : n < -0.5 ? Blocks.ORANGE_CONCRETE : Blocks.HONEY_BLOCK;
+            case 5 -> n > 0.35 ? Blocks.WHITE_CONCRETE : n < -0.5 ? Blocks.RED_CONCRETE : Blocks.PINK_CONCRETE;
+            case 6 -> n > 0.4 ? Blocks.SNOW_BLOCK : Blocks.WHITE_CONCRETE;
+            default -> n > 0.25 ? Blocks.RED_STAINED_GLASS : n > -0.1 ? Blocks.ORANGE_STAINED_GLASS : n > -0.4 ? Blocks.LIME_STAINED_GLASS : Blocks.PURPLE_STAINED_GLASS;
+        };
+        return block.defaultBlockState();
+    }
+
+    /** Candy canes, lollipops, gumdrops, cotton candy bushes and cakes on the banks of the candy river. */
+    private void candyBank(Canvas canvas, int x, int y, int z, double roll, double r2, Random random) {
+        if (roll < 0.12) {
+            int height = 3 + random.nextInt(3);
+            for (int k = 0; k < height && canvas.air(x, y + k, z); k++) {
+                canvas.set(x, y + k, z, ((k & 1) == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState());
+            }
+            // The hook at the top
+            Direction d = Direction.Plane.HORIZONTAL.getRandomDirection(net.minecraft.util.RandomSource.create(random.nextLong()));
+            int hx = x + d.getStepX();
+            int hz = z + d.getStepZ();
+            canvas.setIfFree(hx, y + height, hz, ((height & 1) == 0 ? Blocks.RED_CONCRETE : Blocks.WHITE_CONCRETE).defaultBlockState());
+            canvas.setIfFree(hx, y + height - 1, hz, ((height & 1) == 0 ? Blocks.WHITE_CONCRETE : Blocks.RED_CONCRETE).defaultBlockState());
+        } else if (roll < 0.22) {
+            int stick = 2 + random.nextInt(2);
+            column(canvas, x, y, z, Blocks.END_ROD, stick);
+            canvas.setIfFree(x, y + stick, z, pick(r2, Blocks.MAGENTA_GLAZED_TERRACOTTA, Blocks.PINK_GLAZED_TERRACOTTA,
+                Blocks.LIGHT_BLUE_GLAZED_TERRACOTTA, Blocks.YELLOW_GLAZED_TERRACOTTA).defaultBlockState());
+        } else if (roll < 0.35) {
+            canvas.set(x, y, z, pick(r2, Blocks.RED_STAINED_GLASS, Blocks.LIME_STAINED_GLASS, Blocks.ORANGE_STAINED_GLASS,
+                Blocks.PURPLE_STAINED_GLASS, Blocks.YELLOW_STAINED_GLASS).defaultBlockState());
+        } else if (roll < 0.45) {
+            Block wool = r2 < 0.5 ? Blocks.PINK_WOOL : r2 < 0.8 ? Blocks.LIGHT_BLUE_WOOL : Blocks.MAGENTA_WOOL;
+            canvas.set(x, y, z, wool.defaultBlockState());
+            if (random.nextBoolean()) {
+                canvas.setIfFree(x, y + 1, z, wool.defaultBlockState());
+            }
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (random.nextDouble() < 0.4) {
+                    canvas.setIfFree(x + d.getStepX(), y, z + d.getStepZ(), wool.defaultBlockState());
+                }
+            }
+        } else if (roll < 0.52) {
+            canvas.set(x, y, z, Blocks.CAKE.defaultBlockState());
+        } else if (roll < 0.7) {
+            canvas.set(x, y, z, Blocks.PINK_PETALS.defaultBlockState()
+                .setValue(BlockStateProperties.FLOWER_AMOUNT, 1 + random.nextInt(4)));
+        } else if (roll < 0.78) {
+            canvas.set(x, y, z, pick(r2, Blocks.PINK_CANDLE, Blocks.WHITE_CANDLE, Blocks.LIGHT_BLUE_CANDLE).defaultBlockState());
+        }
+    }
 }

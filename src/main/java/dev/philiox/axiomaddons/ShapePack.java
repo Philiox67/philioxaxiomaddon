@@ -40,7 +40,7 @@ final class ShapePack {
 
     /** Shapes added later, kept at the end so the indices of the older shapes stay the same. */
     static final List<PackShape> LATE_SHAPES = Stream.<PackShape>concat(Stream.of(new FunShapes.Rainbow()),
-        RockShapes.stacked().stream()).toList();
+        Stream.concat(RockShapes.stacked().stream(), CandyShapes.all().stream())).toList();
 
     static final List<PackShape> SHAPES = Stream.of(OWN_SHAPES, FunShapes.all(), ThemedShapes.all(), SweetShapes.all(),
         WorldShapes.all(), RockShapes.all(), LATE_SHAPES).flatMap(List::stream).toList();
@@ -53,7 +53,8 @@ final class ShapePack {
         SweetShapes.all().stream().map(shape -> "sweets"),
         WorldShapes.all().stream().map(shape -> WorldShapes.category(shape.key())),
         RockShapes.all().stream().map(shape -> "rocks"),
-        LATE_SHAPES.stream().map(shape -> shape instanceof RockShapes.Rock ? "rocks" : "fun")
+        LATE_SHAPES.stream().map(shape -> shape instanceof RockShapes.Rock ? "rocks"
+            : shape.getClass().getEnclosingClass() == CandyShapes.class ? "sweets" : "fun")
     ).flatMap(s -> s).toList();
 
     // ---- Shared helpers ----
