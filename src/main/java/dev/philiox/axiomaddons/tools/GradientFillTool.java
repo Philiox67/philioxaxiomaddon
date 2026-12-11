@@ -5,23 +5,30 @@ import com.moulberry.axiom.block_maps.BlockColourMap;
 import com.moulberry.axiom.clipboard.Selection;
 import com.moulberry.axiom.clipboard.SelectionBuffer;
 import com.moulberry.axiom.custom_blocks.ServerCustomBlocks;
+import com.moulberry.axiom.custom_blocks.CustomBlockState;
 import com.moulberry.axiom.editor.ImGuiHelper;
+import com.moulberry.axiom.editor.widgets.SelectBlockWidget;
 import com.moulberry.axiom.render.AxiomWorldRenderContext;
 import com.moulberry.axiom.tools.Tool;
 import imgui.moulberry92.ImGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 /**
- * Fills Axiom's selection with a colour gradient from block A to block B. In between it picks the blocks whose
- * texture colour (Lab) matches best, so e.g. white concrete to black wool gives a smooth grey ramp.
+ * Fills Axiom's selection with a colour gradient through two or more blocks. Between two neighbouring blocks it
+ * picks the blocks whose texture colour (Lab) matches best, so e.g. white concrete to black wool gives a smooth
+ * grey ramp.
  */
 public class GradientFillTool extends AddonTool {
 
@@ -134,8 +141,12 @@ public class GradientFillTool extends AddonTool {
     // Many candidates, because the filters can drop a lot of them
     private static final int CANDIDATES = 64;
 
-    private BlockState blockA = Blocks.WHITE_CONCRETE.defaultBlockState();
-    private BlockState blockB = Blocks.BLACK_CONCRETE.defaultBlockState();
+    private static final int MAX_BLOCKS = 8;
+
+    /** The blocks of the gradient in order, at least two. */
+    private final List<BlockState> blocks = new ArrayList<>(List.of(Blocks.WHITE_CONCRETE.defaultBlockState(),
+        Blocks.BLACK_CONCRETE.defaultBlockState()));
+    private final List<SelectBlockWidget> blockWidgets = new ArrayList<>();
     private final int[] direction = {DIRECTION_UP};
     private final int[] style = {STYLE_LINEAR};
     private final int[] repeats = {4};
@@ -246,9 +257,12 @@ public class GradientFillTool extends AddonTool {
             return;
         }
         ClientLevel level = Minecraft.getInstance().level;
-        Vec3 labA = BlockColourMap.getLab(this.blockA.getBlock());
-        Vec3 labB = BlockColourMap.getLab(this.blockB.getBlock());
-        if (level == null || labA == null || labB == null) {
+        int stops = this.blocks.size();
+        Vec3[] labs = new Vec3[stops];
+        for (int i = 0; i < stops; i++) {
+            labs[i] = BlockColourMap.getLab(this.blocks.get(i).getBlock());
+        }
+        if (level == null || stops < 2) {
             return;
         }
         BlockPos min = selection.min();
@@ -264,18 +278,27 @@ public class GradientFillTool extends AddonTool {
         int flags = BlockColourMap.FLAG_SOLID | BlockColourMap.FLAG_OPAQUE | BlockColourMap.FLAG_FULL_CUBE
             | BlockColourMap.FLAG_NO_ORES | BlockColourMap.FLAG_NO_GLAZED_TERRACOTTA | BlockColourMap.FLAG_NO_TILE_ENTITIES;
         BlockState[] ramp = new BlockState[STEPS];
-        for (int i = 0; i < STEPS; i++) {
-            double t = i / (double) (STEPS - 1);
-            if (i == 0) {
-                ramp[i] = this.blockA;
-            } else if (i == STEPS - 1) {
-                ramp[i] = this.blockB;
-            } else {
-                // Several candidates, so blacklisted and custom blocks can be skipped
-                BlockState nearest = BlockFilter.firstAllowed(BlockColourMap.getNearestLabN(
-                    labA.x + (labB.x - labA.x) * t, labA.y + (labB.y - labA.y) * t, labA.z + (labB.z - labA.z) * t,
-                    CANDIDATES, flags), this.fullBlocksOnly);
-                ramp[i] = nearest != null ? nearest : (t < 0.5 ? this.blockA : this.blockB);
+        // The chosen blocks sit at evenly spaced steps, the steps between them blend their two neighbours
+        int[] stopStep = new int[stops];
+        for (int k = 0; k < stops; k++) {
+            stopStep[k] = (int) Math.round(k * (STEPS - 1) / (double) (stops - 1));
+            ramp[stopStep[k]] = this.blocks.get(k);
+        }
+        for (int k = 0; k < stops - 1; k++) {
+            BlockState from = this.blocks.get(k);
+            BlockState to = this.blocks.get(k + 1);
+            Vec3 labA = labs[k];
+            Vec3 labB = labs[k + 1];
+            for (int i = stopStep[k] + 1; i < stopStep[k + 1]; i++) {
+                double t = (i - stopStep[k]) / (double) (stopStep[k + 1] - stopStep[k]);
+                BlockState nearest = null;
+                if (labA != null && labB != null) {
+                    // Several candidates, so blacklisted and custom blocks can be skipped
+                    nearest = BlockFilter.firstAllowed(BlockColourMap.getNearestLabN(
+                        labA.x + (labB.x - labA.x) * t, labA.y + (labB.y - labA.y) * t, labA.z + (labB.z - labA.z) * t,
+                        CANDIDATES, flags), this.fullBlocksOnly);
+                }
+                ramp[i] = nearest != null ? nearest : (t < 0.5 ? from : to);
             }
         }
 
@@ -772,26 +795,7 @@ public class GradientFillTool extends AddonTool {
     public void displayImguiOptions() {
         ImGuiHelper.separatorWithText(this.name());
 
-        ImGui.text(t("gradient.block_a"));
-        ImGui.sameLine();
-        if (ImGuiHelper.blockStateButton(ServerCustomBlocks.getCustomOrVanillaStateFor(this.blockA), 1, 32)) {
-            this.blockA = Tool.getActiveBlock();
-            this.dirty = true;
-        }
-        ImGui.sameLine();
-        ImGui.text(t("gradient.block_b"));
-        ImGui.sameLine();
-        if (ImGuiHelper.blockStateButton(ServerCustomBlocks.getCustomOrVanillaStateFor(this.blockB), 2, 32)) {
-            this.blockB = Tool.getActiveBlock();
-            this.dirty = true;
-        }
-        ImGui.textWrapped(t("gradient.pick_hint"));
-        if (ImGui.button(t("gradient.swap"))) {
-            BlockState swap = this.blockA;
-            this.blockA = this.blockB;
-            this.blockB = swap;
-            this.dirty = true;
-        }
+        this.displayBlocks();
 
         boolean changed = TreeTool.combo("gradient.direction", this.direction, DIRECTION_KEYS, "gradient.direction.");
         if (this.direction[0] == DIRECTION_CURVE) {
@@ -810,7 +814,7 @@ public class GradientFillTool extends AddonTool {
             }
         }
         changed |= GradientStylePicker.draw(this.style, STYLE_KEYS, STYLE_CATEGORIES, this::previewValue,
-            this.blockA.getBlock().defaultMapColor().col, this.blockB.getBlock().defaultMapColor().col);
+            this.blocks.getFirst().getBlock().defaultMapColor().col, this.blocks.getLast().getBlock().defaultMapColor().col);
         if (this.styleUsesRepeats()) {
             changed |= ImGui.sliderInt(t(this.style[0] >= STYLE_PATTERN_START ? "gradient.pattern_size"
                 : this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL || this.style[0] == STYLE_TERRACE
@@ -857,8 +861,77 @@ public class GradientFillTool extends AddonTool {
         }
     }
 
+    /** The block list: a click on a block opens Axiom's block selection window, arrows move it, x removes it. */
+    private void displayBlocks() {
+        ImGui.text(t("gradient.blocks"));
+        while (this.blockWidgets.size() < this.blocks.size()) {
+            this.blockWidgets.add(new SelectBlockWidget(false));
+        }
+        int remove = -1;
+        int moveUp = -1;
+        for (int i = 0; i < this.blocks.size(); i++) {
+            ImGui.pushID(4100 + i);
+            // Buttons first: Axiom draws the block's name to the right of the block button
+            ImGui.beginDisabled(i == 0);
+            if (ImGui.arrowButton("up", 2)) {
+                moveUp = i;
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(i == this.blocks.size() - 1);
+            if (ImGui.arrowButton("down", 3)) {
+                moveUp = i + 1;
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(this.blocks.size() <= 2);
+            if (ImGui.button("x")) {
+                remove = i;
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            BlockState old = this.blocks.get(i);
+            CustomBlockState picked = ImGuiHelper.blockStateWidget(this.blockWidgets.get(i),
+                ServerCustomBlocks.getCustomOrVanillaStateFor(old), (i + 1) + ". ", 4200 + i);
+            if (picked != null && picked.getVanillaState() != old) {
+                this.blocks.set(i, picked.getVanillaState());
+                this.dirty = true;
+            }
+            ImGui.popID();
+        }
+        if (moveUp > 0) {
+            this.blocks.add(moveUp - 1, this.blocks.remove(moveUp));
+            this.dirty = true;
+        }
+        if (remove >= 0) {
+            this.blocks.remove(remove);
+            this.blockWidgets.remove(remove);
+            this.dirty = true;
+        }
+        ImGui.beginDisabled(this.blocks.size() >= MAX_BLOCKS);
+        if (ImGui.button(t("gradient.add_block"))) {
+            this.blocks.add(Tool.getActiveBlock());
+            this.dirty = true;
+        }
+        ImGui.endDisabled();
+        ImGui.sameLine();
+        if (ImGui.button(t("gradient.reverse_blocks"))) {
+            java.util.Collections.reverse(this.blocks);
+            this.dirty = true;
+        }
+        ImGui.textWrapped(t("gradient.blocks_hint"));
+    }
+
     @Override
     public void writeSettings(CompoundTag tag) {
+        StringBuilder ids = new StringBuilder();
+        for (BlockState state : this.blocks) {
+            if (!ids.isEmpty()) {
+                ids.append(',');
+            }
+            ids.append(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
+        }
+        tag.putString("Blocks", ids.toString());
         tag.putInt("Direction", this.direction[0]);
         tag.putInt("Style", this.style[0]);
         tag.putInt("Repeats", this.repeats[0]);
@@ -871,6 +944,18 @@ public class GradientFillTool extends AddonTool {
 
     @Override
     public void loadSettings(CompoundTag tag) {
+        List<BlockState> loaded = new ArrayList<>();
+        for (String id : tag.getStringOr("Blocks", "").split(",")) {
+            Identifier key = Identifier.tryParse(id.trim());
+            if (key != null && BuiltInRegistries.BLOCK.containsKey(key) && loaded.size() < MAX_BLOCKS) {
+                loaded.add(BuiltInRegistries.BLOCK.getValue(key).defaultBlockState());
+            }
+        }
+        if (loaded.size() >= 2) {
+            this.blocks.clear();
+            this.blocks.addAll(loaded);
+            this.blockWidgets.clear();
+        }
         this.direction[0] = Math.clamp(tag.getIntOr("Direction", DIRECTION_UP), 0, DIRECTION_KEYS.length - 1);
         this.style[0] = Math.clamp(tag.getIntOr("Style", STYLE_LINEAR), 0, STYLE_KEYS.length - 1);
         this.repeats[0] = Math.clamp(tag.getIntOr("Repeats", 4), 2, 32);

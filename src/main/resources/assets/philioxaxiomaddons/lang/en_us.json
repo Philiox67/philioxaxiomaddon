@@ -1816,5 +1816,9 @@
   "philioxaxiomaddons.mountain.type.classic": "Classic",
   "philioxaxiomaddons.mountain.type.stacked_rocks": "Stacked Rocks",
   "philioxaxiomaddons.mountain.stone_size": "Stone size",
-  "philioxaxiomaddons.mountain.gaps": "Gaps"
+  "philioxaxiomaddons.mountain.gaps": "Gaps",
+  "philioxaxiomaddons.gradient.blocks": "Blocks (gradient from top to bottom)",
+  "philioxaxiomaddons.gradient.add_block": "Add block",
+  "philioxaxiomaddons.gradient.reverse_blocks": "Reverse order",
+  "philioxaxiomaddons.gradient.blocks_hint": "Click a block to open the block list. The arrows move it, x removes it. Up to 8 blocks."
 }

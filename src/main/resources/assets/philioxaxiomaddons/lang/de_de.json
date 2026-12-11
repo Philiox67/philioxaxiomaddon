@@ -1816,5 +1816,9 @@
   "philioxaxiomaddons.mountain.type.classic": "Klassisch",
   "philioxaxiomaddons.mountain.type.stacked_rocks": "Stacked Rocks (gestapelte Steine)",
   "philioxaxiomaddons.mountain.stone_size": "Steingröße",
-  "philioxaxiomaddons.mountain.gaps": "Lücken"
+  "philioxaxiomaddons.mountain.gaps": "Lücken",
+  "philioxaxiomaddons.gradient.blocks": "Blöcke (Übergang von oben nach unten)",
+  "philioxaxiomaddons.gradient.add_block": "Block hinzufügen",
+  "philioxaxiomaddons.gradient.reverse_blocks": "Reihenfolge umdrehen",
+  "philioxaxiomaddons.gradient.blocks_hint": "Klick auf einen Block öffnet die Blockliste. Mit den Pfeilen verschiebst du ihn, x entfernt ihn. Bis zu 8 Blöcke."
 }
