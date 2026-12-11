@@ -23,11 +23,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 /**
  * Paints addon shapes onto the world: pick a shape and its settings, then hold right click. How fast and how far
  * apart the shapes are placed is set with two sliders, and every placed shape can get its own size, rotation
- * and settings. Releasing the mouse applies the whole stroke as one undo step.
+ * and settings. Colours can change per shape too, see {@link PaintColours}. Releasing the mouse applies the whole
+ * stroke as one undo step.
  */
 public class ShapePainterTool extends LiveEditTool {
 
@@ -52,6 +54,7 @@ public class ShapePainterTool extends LiveEditTool {
     private boolean varySettings = true;
     private final float[] settingVariation = {0.4f};
     private BlockState block = Blocks.STONE.defaultBlockState();
+    private final PaintColours colours = new PaintColours();
 
     private final Random random = new Random();
     private boolean painting = false;
@@ -201,6 +204,9 @@ public class ShapePainterTool extends LiveEditTool {
             case 2 -> at.getY() - sy / 4;
             default -> face == Direction.DOWN ? at.getY() - sy + 1 : at.getY();
         };
+        // Collected first, so the colour variation can look at the whole shape before anything is set
+        List<BlockPos> positions = new ArrayList<>();
+        List<BlockState> states = new ArrayList<>();
         double cx = at.getX() + (sx % 2 == 1 ? 0.5 : 0);
         double cz = at.getZ() + (sz % 2 == 1 ? 0.5 : 0);
         for (int dx = -reach; dx <= reach; dx++) {
@@ -227,9 +233,16 @@ public class ShapePainterTool extends LiveEditTool {
                         continue;
                     }
                     BlockState state = this.ownColours ? painted.material(nx, ny, nz) : null;
-                    canvas.set(x, y, z, state != null ? state : this.block);
+                    positions.add(new BlockPos(x, y, z));
+                    states.add(state != null ? state : this.block);
                 }
             }
+        }
+        UnaryOperator<BlockState> recolour = this.colours.forShape(states, this.random);
+        for (int i = 0; i < positions.size(); i++) {
+            BlockPos pos = positions.get(i);
+            BlockState state = states.get(i);
+            canvas.set(pos.getX(), pos.getY(), pos.getZ(), recolour != null ? recolour.apply(state) : state);
         }
     }
 
@@ -341,6 +354,7 @@ public class ShapePainterTool extends LiveEditTool {
                 ImGui.sliderFloat(t("painter.setting_variation"), this.settingVariation, 0f, 1f, "%.2f");
             }
         }
+        this.colours.displayOptions();
         ImGui.textWrapped(t("painter.hint"));
     }
 
@@ -360,6 +374,7 @@ public class ShapePainterTool extends LiveEditTool {
         tag.putFloat("SizeVariation", this.sizeVariation[0]);
         tag.putBoolean("VarySettings", this.varySettings);
         tag.putFloat("SettingVariation", this.settingVariation[0]);
+        this.colours.write(tag);
     }
 
     @Override
@@ -378,6 +393,7 @@ public class ShapePainterTool extends LiveEditTool {
         this.sizeVariation[0] = tag.getFloatOr("SizeVariation", 0.3f);
         this.varySettings = tag.getBooleanOr("VarySettings", true);
         this.settingVariation[0] = tag.getFloatOr("SettingVariation", 0.4f);
+        this.colours.load(tag);
         // Loaded sizes win over the shape's default size
         this.lastShownShape = ExtraShapes.STAR + this.shape[0];
     }
