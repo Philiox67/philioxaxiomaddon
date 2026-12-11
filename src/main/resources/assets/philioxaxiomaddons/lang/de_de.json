@@ -1820,5 +1820,13 @@
   "philioxaxiomaddons.gradient.blocks": "Blöcke (Übergang von oben nach unten)",
   "philioxaxiomaddons.gradient.add_block": "Block hinzufügen",
   "philioxaxiomaddons.gradient.reverse_blocks": "Reihenfolge umdrehen",
-  "philioxaxiomaddons.gradient.blocks_hint": "Klick auf einen Block öffnet die Blockliste. Mit den Pfeilen verschiebst du ihn, x entfernt ihn. Bis zu 8 Blöcke."
+  "philioxaxiomaddons.gradient.blocks_hint": "Klick auf einen Block öffnet die Blockliste. Mit den Pfeilen verschiebst du ihn, x entfernt ihn. Bis zu 8 Blöcke.",
+  "philioxaxiomaddons.gradient.source": "Quelle",
+  "philioxaxiomaddons.gradient.source.blocks": "Blöcke",
+  "philioxaxiomaddons.gradient.source.hex": "Hex Farben",
+  "philioxaxiomaddons.gradient.colours": "Farben (Übergang von oben nach unten)",
+  "philioxaxiomaddons.gradient.add_colour": "Farbe hinzufügen",
+  "philioxaxiomaddons.gradient.colours_hint": "Hex Code eintippen (z.B. FF8800) oder auf das Farbfeld klicken. Das Tool sucht für jede Stufe den Block, der farblich am besten passt.",
+  "philioxaxiomaddons.tool_search.hint": "Tools suchen...",
+  "philioxaxiomaddons.tool_search.none": "Kein Tool gefunden"
 }

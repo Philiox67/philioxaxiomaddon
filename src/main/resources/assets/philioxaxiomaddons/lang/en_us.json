@@ -1820,5 +1820,13 @@
   "philioxaxiomaddons.gradient.blocks": "Blocks (gradient from top to bottom)",
   "philioxaxiomaddons.gradient.add_block": "Add block",
   "philioxaxiomaddons.gradient.reverse_blocks": "Reverse order",
-  "philioxaxiomaddons.gradient.blocks_hint": "Click a block to open the block list. The arrows move it, x removes it. Up to 8 blocks."
+  "philioxaxiomaddons.gradient.blocks_hint": "Click a block to open the block list. The arrows move it, x removes it. Up to 8 blocks.",
+  "philioxaxiomaddons.gradient.source": "Source",
+  "philioxaxiomaddons.gradient.source.blocks": "Blocks",
+  "philioxaxiomaddons.gradient.source.hex": "Hex colours",
+  "philioxaxiomaddons.gradient.colours": "Colours (gradient from top to bottom)",
+  "philioxaxiomaddons.gradient.add_colour": "Add colour",
+  "philioxaxiomaddons.gradient.colours_hint": "Type a hex code (e.g. FF8800) or click the swatch. For every step the tool picks the block whose colour matches best.",
+  "philioxaxiomaddons.tool_search.hint": "Search tools...",
+  "philioxaxiomaddons.tool_search.none": "No tool found"
 }

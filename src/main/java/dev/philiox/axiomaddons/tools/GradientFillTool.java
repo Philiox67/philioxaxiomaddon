@@ -10,7 +10,9 @@ import com.moulberry.axiom.editor.ImGuiHelper;
 import com.moulberry.axiom.editor.widgets.SelectBlockWidget;
 import com.moulberry.axiom.render.AxiomWorldRenderContext;
 import com.moulberry.axiom.tools.Tool;
+import com.moulberry.axiom.utils.OkLabColourUtils;
 import imgui.moulberry92.ImGui;
+import imgui.moulberry92.flag.ImGuiColorEditFlags;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -147,6 +149,11 @@ public class GradientFillTool extends AddonTool {
     private final List<BlockState> blocks = new ArrayList<>(List.of(Blocks.WHITE_CONCRETE.defaultBlockState(),
         Blocks.BLACK_CONCRETE.defaultBlockState()));
     private final List<SelectBlockWidget> blockWidgets = new ArrayList<>();
+    private static final String[] SOURCE_KEYS = {"blocks", "hex"};
+    private static final int SOURCE_HEX = 1;
+    private final int[] source = {0};
+    /** The colours of the hex mode as RGB from 0 to 1, at least two. */
+    private final List<float[]> colours = new ArrayList<>(List.of(new float[] {1f, 0.35f, 0.1f}, new float[] {0.25f, 0.1f, 0.6f}));
     private final int[] direction = {DIRECTION_UP};
     private final int[] style = {STYLE_LINEAR};
     private final int[] repeats = {4};
@@ -265,6 +272,18 @@ public class GradientFillTool extends AddonTool {
         if (level == null || stops < 2) {
             return;
         }
+        boolean hex = this.source[0] == SOURCE_HEX;
+        if (hex) {
+            stops = this.colours.size();
+            labs = new Vec3[stops];
+            double[] out = new double[3];
+            for (int i = 0; i < stops; i++) {
+                float[] c = this.colours.get(i);
+                // Axiom computes the block colours the same way, from 0 to 255 values
+                OkLabColourUtils.rgb2lab(c[0] * 255f, c[1] * 255f, c[2] * 255f, out);
+                labs[i] = new Vec3(out[0], out[1], out[2]);
+            }
+        }
         BlockPos min = selection.min();
         BlockPos max = selection.max();
         long volume = (long) (max.getX() - min.getX() + 1) * (max.getY() - min.getY() + 1) * (max.getZ() - min.getZ() + 1);
@@ -282,14 +301,18 @@ public class GradientFillTool extends AddonTool {
         int[] stopStep = new int[stops];
         for (int k = 0; k < stops; k++) {
             stopStep[k] = (int) Math.round(k * (STEPS - 1) / (double) (stops - 1));
-            ramp[stopStep[k]] = this.blocks.get(k);
+            if (!hex) {
+                ramp[stopStep[k]] = this.blocks.get(k);
+            }
         }
+        BlockState fallback = Blocks.STONE.defaultBlockState();
         for (int k = 0; k < stops - 1; k++) {
-            BlockState from = this.blocks.get(k);
-            BlockState to = this.blocks.get(k + 1);
+            BlockState from = hex ? fallback : this.blocks.get(k);
+            BlockState to = hex ? fallback : this.blocks.get(k + 1);
             Vec3 labA = labs[k];
             Vec3 labB = labs[k + 1];
-            for (int i = stopStep[k] + 1; i < stopStep[k + 1]; i++) {
+            // In the hex mode the colours themselves are matched too, so the steps of the stops are included
+            for (int i = stopStep[k] + (hex ? 0 : 1); i < stopStep[k + 1] + (hex && k == stops - 2 ? 1 : 0); i++) {
                 double t = (i - stopStep[k]) / (double) (stopStep[k + 1] - stopStep[k]);
                 BlockState nearest = null;
                 if (labA != null && labB != null) {
@@ -298,7 +321,7 @@ public class GradientFillTool extends AddonTool {
                         labA.x + (labB.x - labA.x) * t, labA.y + (labB.y - labA.y) * t, labA.z + (labB.z - labA.z) * t,
                         CANDIDATES, flags), this.fullBlocksOnly);
                 }
-                ramp[i] = nearest != null ? nearest : (t < 0.5 ? from : to);
+                ramp[i] = nearest != null ? nearest : hex && i > 0 && ramp[i - 1] != null ? ramp[i - 1] : (t < 0.5 ? from : to);
             }
         }
 
@@ -795,7 +818,14 @@ public class GradientFillTool extends AddonTool {
     public void displayImguiOptions() {
         ImGuiHelper.separatorWithText(this.name());
 
-        this.displayBlocks();
+        if (TreeTool.combo("gradient.source", this.source, SOURCE_KEYS, "gradient.source.")) {
+            this.dirty = true;
+        }
+        if (this.source[0] == SOURCE_HEX) {
+            this.displayColours();
+        } else {
+            this.displayBlocks();
+        }
 
         boolean changed = TreeTool.combo("gradient.direction", this.direction, DIRECTION_KEYS, "gradient.direction.");
         if (this.direction[0] == DIRECTION_CURVE) {
@@ -814,7 +844,7 @@ public class GradientFillTool extends AddonTool {
             }
         }
         changed |= GradientStylePicker.draw(this.style, STYLE_KEYS, STYLE_CATEGORIES, this::previewValue,
-            this.blocks.getFirst().getBlock().defaultMapColor().col, this.blocks.getLast().getBlock().defaultMapColor().col);
+            this.firstColour(), this.lastColour());
         if (this.styleUsesRepeats()) {
             changed |= ImGui.sliderInt(t(this.style[0] >= STYLE_PATTERN_START ? "gradient.pattern_size"
                 : this.style[0] == STYLE_STEPS || this.style[0] == STYLE_PIXEL || this.style[0] == STYLE_TERRACE
@@ -859,6 +889,70 @@ public class GradientFillTool extends AddonTool {
                 this.dirty = true;
             }
         }
+    }
+
+    private int firstColour() {
+        return this.source[0] == SOURCE_HEX ? rgb(this.colours.getFirst()) : this.blocks.getFirst().getBlock().defaultMapColor().col;
+    }
+
+    private int lastColour() {
+        return this.source[0] == SOURCE_HEX ? rgb(this.colours.getLast()) : this.blocks.getLast().getBlock().defaultMapColor().col;
+    }
+
+    private static int rgb(float[] c) {
+        return Math.round(c[0] * 255) << 16 | Math.round(c[1] * 255) << 8 | Math.round(c[2] * 255);
+    }
+
+    /** The colour list of the hex mode: type a hex code or click the swatch for a colour picker. */
+    private void displayColours() {
+        ImGui.text(t("gradient.colours"));
+        int remove = -1;
+        int moveUp = -1;
+        for (int i = 0; i < this.colours.size(); i++) {
+            ImGui.pushID(4300 + i);
+            ImGui.beginDisabled(i == 0);
+            if (ImGui.arrowButton("up", 2)) {
+                moveUp = i;
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(i == this.colours.size() - 1);
+            if (ImGui.arrowButton("down", 3)) {
+                moveUp = i + 1;
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            ImGui.beginDisabled(this.colours.size() <= 2);
+            if (ImGui.button("x")) {
+                remove = i;
+            }
+            ImGui.endDisabled();
+            ImGui.sameLine();
+            if (ImGui.colorEdit3((i + 1) + ".##colour", this.colours.get(i), ImGuiColorEditFlags.DisplayHex)) {
+                this.dirty = true;
+            }
+            ImGui.popID();
+        }
+        if (moveUp > 0) {
+            this.colours.add(moveUp - 1, this.colours.remove(moveUp));
+            this.dirty = true;
+        }
+        if (remove >= 0) {
+            this.colours.remove(remove);
+            this.dirty = true;
+        }
+        ImGui.beginDisabled(this.colours.size() >= MAX_BLOCKS);
+        if (ImGui.button(t("gradient.add_colour"))) {
+            this.colours.add(this.colours.getLast().clone());
+            this.dirty = true;
+        }
+        ImGui.endDisabled();
+        ImGui.sameLine();
+        if (ImGui.button(t("gradient.reverse_blocks"))) {
+            java.util.Collections.reverse(this.colours);
+            this.dirty = true;
+        }
+        ImGui.textWrapped(t("gradient.colours_hint"));
     }
 
     /** The block list: a click on a block opens Axiom's block selection window, arrows move it, x removes it. */
@@ -932,6 +1026,16 @@ public class GradientFillTool extends AddonTool {
             ids.append(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
         }
         tag.putString("Blocks", ids.toString());
+        tag.putInt("Source", this.source[0]);
+        StringBuilder hexes = new StringBuilder();
+        for (float[] c : this.colours) {
+            if (!hexes.isEmpty()) {
+                hexes.append(',');
+            }
+            int rgb = Math.round(c[0] * 255) << 16 | Math.round(c[1] * 255) << 8 | Math.round(c[2] * 255);
+            hexes.append(String.format("%06X", rgb));
+        }
+        tag.putString("Colours", hexes.toString());
         tag.putInt("Direction", this.direction[0]);
         tag.putInt("Style", this.style[0]);
         tag.putInt("Repeats", this.repeats[0]);
@@ -955,6 +1059,22 @@ public class GradientFillTool extends AddonTool {
             this.blocks.clear();
             this.blocks.addAll(loaded);
             this.blockWidgets.clear();
+        }
+        this.source[0] = Math.clamp(tag.getIntOr("Source", 0), 0, SOURCE_KEYS.length - 1);
+        List<float[]> loadedColours = new ArrayList<>();
+        for (String hexCode : tag.getStringOr("Colours", "").split(",")) {
+            try {
+                int rgb = Integer.parseInt(hexCode.trim(), 16);
+                if (loadedColours.size() < MAX_BLOCKS) {
+                    loadedColours.add(new float[] {(rgb >> 16 & 255) / 255f, (rgb >> 8 & 255) / 255f, (rgb & 255) / 255f});
+                }
+            } catch (NumberFormatException e) {
+                // Skipped
+            }
+        }
+        if (loadedColours.size() >= 2) {
+            this.colours.clear();
+            this.colours.addAll(loadedColours);
         }
         this.direction[0] = Math.clamp(tag.getIntOr("Direction", DIRECTION_UP), 0, DIRECTION_KEYS.length - 1);
         this.style[0] = Math.clamp(tag.getIntOr("Style", STYLE_LINEAR), 0, STYLE_KEYS.length - 1);
