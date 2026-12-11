@@ -3,6 +3,10 @@ package dev.philiox.axiomaddons;
 import dev.philiox.axiomaddons.ExtraShapes.ShapeDefinition;
 import dev.philiox.axiomaddons.ShapePack.PackShape;
 import imgui.moulberry92.ImGui;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -27,7 +31,13 @@ import static dev.philiox.axiomaddons.SweetShapes.toggle;
 final class RockShapes {
 
     static final String[] PALETTE_KEYS = {"stone", "granite", "deepslate", "sandstone", "badlands", "volcanic",
-        "limestone", "mossy"};
+        "limestone", "mossy", "colourful"};
+    /** Every stone of a stack in its own colour. */
+    static final int COLOURFUL = 8;
+    static final String[] COLOUR_MATERIAL_KEYS = {"wool", "concrete", "terracotta", "concrete_powder", "glass"};
+
+    /** The stone the last inside test hit, so the colourful palette can colour every stone on its own. */
+    static final ThreadLocal<int[]> HIT = ThreadLocal.withInitial(() -> new int[] {-1});
 
     private RockShapes() {
     }
@@ -104,6 +114,8 @@ final class RockShapes {
         boolean autoColours = true;
         boolean moss = false;
         boolean snow = false;
+        final int[] colourMaterial = {0};
+        final boolean[] colours = allColours();
 
         abstract float[] size();
 
@@ -140,6 +152,9 @@ final class RockShapes {
                     keys[i] = "philioxaxiomaddons.rock.palette." + PALETTE_KEYS[i];
                 }
                 changed[0] |= ExtraShapes.combo("philioxaxiomaddons.rock.palette", this.palette, keys);
+                if (this.palette[0] == COLOURFUL) {
+                    changed[0] |= this.colourOptions();
+                }
                 this.moss = toggle("rock.moss", this.moss, changed);
                 this.snow = toggle("rock.snow", this.snow, changed);
                 if (this.snow) {
@@ -154,6 +169,41 @@ final class RockShapes {
             this.palette[0] = this.defaultPalette();
         }
 
+        /** Material of the colourful stones and which of the 16 colours may be used. */
+        private boolean colourOptions() {
+            String[] keys = new String[COLOUR_MATERIAL_KEYS.length];
+            for (int i = 0; i < keys.length; i++) {
+                keys[i] = "philioxaxiomaddons.rock.colour_material." + COLOUR_MATERIAL_KEYS[i];
+            }
+            boolean changed = ExtraShapes.combo("philioxaxiomaddons.rock.colour_material", this.colourMaterial, keys);
+            ImGui.text(t("rock.colours"));
+            DyeColor[] dyes = DyeColor.values();
+            for (int i = 0; i < dyes.length; i++) {
+                if (i % 4 != 0) {
+                    ImGui.sameLine(ImGui.getContentRegionAvailX() * 0 + (i % 4) * 110 * com.moulberry.axiom.editor.EditorUI.getUiScale());
+                }
+                int rgb = dyes[i].getTextureDiffuseColor();
+                ImGui.colorButton("##rock_colour_" + i, ((rgb >> 16) & 255) / 255f, ((rgb >> 8) & 255) / 255f, (rgb & 255) / 255f, 1f,
+                    imgui.moulberry92.flag.ImGuiColorEditFlags.NoTooltip, 14, 14);
+                ImGui.sameLine();
+                if (ImGui.checkbox(I18n.get("color.minecraft." + dyes[i].getName()) + "##rock_colour_on_" + i, this.colours[i])) {
+                    this.colours[i] = !this.colours[i];
+                    changed = true;
+                }
+            }
+            if (ImGui.button(t("rock.colours_all"))) {
+                java.util.Arrays.fill(this.colours, true);
+                changed = true;
+            }
+            ImGui.sameLine();
+            if (ImGui.button(t("rock.colours_none"))) {
+                java.util.Arrays.fill(this.colours, false);
+                changed = true;
+            }
+            ImGui.textWrapped(t("rock.colours_hint"));
+            return changed;
+        }
+
         public ShapeDefinition create(float sizeX, float sizeY, float sizeZ) {
             Ctx c = new Ctx(sizeX / 2.0, sizeY / 2.0, sizeZ / 2.0, this.variant[0] * 7919L,
                 this.roughness[0], Math.max(1, this.detail[0]));
@@ -163,6 +213,7 @@ final class RockShapes {
                 return definition;
             }
             int palette = this.palette[0];
+            BlockState[] colourful = palette == COLOURFUL ? colourBlocks(this.colourMaterial[0], this.colours, c.seed) : null;
             boolean moss = this.moss;
             boolean snow = this.snow;
             double snowLine = this.snowLine[0] * 2 - 1;
@@ -179,9 +230,45 @@ final class RockShapes {
                 if (top && moss) {
                     return Blocks.MOSS_BLOCK.defaultBlockState();
                 }
+                if (colourful != null) {
+                    // Which stone is this block part of? Neighbouring stones have neighbouring numbers
+                    int[] hit = HIT.get();
+                    hit[0] = -1;
+                    this.inside(c, x, y, z);
+                    return colourful[Math.floorMod(hit[0], colourful.length)];
+                }
                 return stone(palette, kind == Kind.ACCENT, c, x, y, z);
             });
         }
+    }
+
+    static boolean[] allColours() {
+        boolean[] all = new boolean[DyeColor.values().length];
+        java.util.Arrays.fill(all, true);
+        return all;
+    }
+
+    /** The chosen colours as blocks, shuffled by the seed so every variant has its own order. */
+    static BlockState[] colourBlocks(int material, boolean[] allowed, long seed) {
+        java.util.List<BlockState> list = new java.util.ArrayList<>();
+        DyeColor[] dyes = DyeColor.values();
+        String suffix = switch (material) {
+            case 1 -> "_concrete";
+            case 2 -> "_terracotta";
+            case 3 -> "_concrete_powder";
+            case 4 -> "_stained_glass";
+            default -> "_wool";
+        };
+        for (int i = 0; i < dyes.length; i++) {
+            if (allowed[i]) {
+                list.add(BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(dyes[i].getName() + suffix)).defaultBlockState());
+            }
+        }
+        if (list.isEmpty()) {
+            list.add(BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace("white" + suffix)).defaultBlockState());
+        }
+        java.util.Collections.shuffle(list, new java.util.Random(seed));
+        return list.toArray(new BlockState[0]);
     }
 
     /** The stone block for a position: a noisy mix, or height bands for the layered palettes. */
@@ -517,6 +604,7 @@ final class RockShapes {
                 double d = (0.75 + hash(i, 14, c.seed) * 0.25) * shrink;
                 double rounded = Math.pow(Math.abs(nx - ox) / a, 4) + Math.pow(Math.abs(ny - cy) / b, 4) + Math.pow(Math.abs(nz - oz) / d, 4);
                 if (rounded <= 1 + c.rough * 0.4 * c.fine(nx, ny, nz, 25 + i)) {
+                    HIT.get()[0] = i;
                     return true;
                 }
             }
@@ -688,7 +776,11 @@ final class RockShapes {
         double lx = dx * cos - dz * sin;
         double lz = dx * sin + dz * cos;
         double v = Math.pow(Math.abs(lx) / a, power) + Math.pow(Math.abs(dy) / b, power) + Math.pow(Math.abs(lz) / d, power);
-        return v <= 1 + c.rough * 0.4 * c.fine(nx, ny, nz, k);
+        if (v <= 1 + c.rough * 0.4 * c.fine(nx, ny, nz, k)) {
+            HIT.get()[0] = k;
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -1068,6 +1160,8 @@ final class RockShapes {
 
         boolean inside(Ctx c, double nx, double ny, double nz) {
             double[] cell = this.cell(c, nx, nz);
+            // Every column counts as its own stone for the colourful palette
+            HIT.get()[0] = (int) Math.round(cell[0] * 7 + cell[1] * 13);
             return ny <= this.top(c, cell);
         }
     }

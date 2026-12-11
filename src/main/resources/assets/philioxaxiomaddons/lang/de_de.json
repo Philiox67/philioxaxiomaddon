@@ -1952,5 +1952,16 @@
   "philioxaxiomaddons.erosion.capacity": "Sediment Kapazität",
   "philioxaxiomaddons.erosion.deposit_speed": "Ablagerung",
   "philioxaxiomaddons.erosion.evaporation": "Verdunstung",
-  "philioxaxiomaddons.erosion.lifetime": "Tropfen Lebensdauer"
+  "philioxaxiomaddons.erosion.lifetime": "Tropfen Lebensdauer",
+  "philioxaxiomaddons.rock.palette.colourful": "Bunt (jeder Stein eine Farbe)",
+  "philioxaxiomaddons.rock.colour_material": "Material",
+  "philioxaxiomaddons.rock.colour_material.wool": "Wolle",
+  "philioxaxiomaddons.rock.colour_material.concrete": "Beton",
+  "philioxaxiomaddons.rock.colour_material.terracotta": "Terrakotta",
+  "philioxaxiomaddons.rock.colour_material.concrete_powder": "Betonpulver",
+  "philioxaxiomaddons.rock.colour_material.glass": "Glas",
+  "philioxaxiomaddons.rock.colours": "Farben",
+  "philioxaxiomaddons.rock.colours_all": "Alle an",
+  "philioxaxiomaddons.rock.colours_none": "Alle aus",
+  "philioxaxiomaddons.rock.colours_hint": "Jeder Stein bekommt eine der eingeschalteten Farben, Nachbarsteine nie dieselbe. Eine andere Variante mischt die Farben neu."
 }

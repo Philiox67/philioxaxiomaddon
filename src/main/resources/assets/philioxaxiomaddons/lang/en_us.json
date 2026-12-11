@@ -1952,5 +1952,16 @@
   "philioxaxiomaddons.erosion.capacity": "Sediment capacity",
   "philioxaxiomaddons.erosion.deposit_speed": "Deposition",
   "philioxaxiomaddons.erosion.evaporation": "Evaporation",
-  "philioxaxiomaddons.erosion.lifetime": "Drop lifetime"
+  "philioxaxiomaddons.erosion.lifetime": "Drop lifetime",
+  "philioxaxiomaddons.rock.palette.colourful": "Colourful (every stone its own colour)",
+  "philioxaxiomaddons.rock.colour_material": "Material",
+  "philioxaxiomaddons.rock.colour_material.wool": "Wool",
+  "philioxaxiomaddons.rock.colour_material.concrete": "Concrete",
+  "philioxaxiomaddons.rock.colour_material.terracotta": "Terracotta",
+  "philioxaxiomaddons.rock.colour_material.concrete_powder": "Concrete powder",
+  "philioxaxiomaddons.rock.colour_material.glass": "Glass",
+  "philioxaxiomaddons.rock.colours": "Colours",
+  "philioxaxiomaddons.rock.colours_all": "All on",
+  "philioxaxiomaddons.rock.colours_none": "All off",
+  "philioxaxiomaddons.rock.colours_hint": "Every stone gets one of the colours that are on, neighbouring stones never the same. Another variant shuffles the colours."
 }
