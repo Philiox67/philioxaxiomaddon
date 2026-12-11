@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -27,6 +28,14 @@ public class ErosionTool extends SelectionEditTool {
     private boolean paintGullies = true;
     private boolean streams = false;
     private final int[] variant = {1};
+    private boolean expert = false;
+    private final int[] radius = {3};
+    private final float[] inertia = {0.3f};
+    private final float[] capacity = {4f};
+    private final float[] depositSpeed = {0.3f};
+    private final float[] evaporation = {0.02f};
+    private final int[] lifetime = {64};
+    private final float[] hardRock = {0.4f};
 
     @Override
     protected String id() {
@@ -79,12 +88,40 @@ public class ErosionTool extends SelectionEditTool {
         Random random = new Random(this.variant[0] * 7919L);
 
         // ---- Hydraulic droplets ----
+        // Rock wears away slower than soil
+        float[] softness = new float[sx * sz];
+        for (int x = 0; x < sx; x++) {
+            for (int z = 0; z < sz; z++) {
+                int i = x * sz + z;
+                if (inside[i]) {
+                    BlockState surface = canvas.get(min.getX() + x, top[i], min.getZ() + z);
+                    softness[i] = soft(surface) ? 1f : 1f - this.hardRock[0] * 0.85f;
+                }
+            }
+        }
+        // Erosion brush: every drop takes material from a disc of cells, so gullies are smooth and not pitted
+        int brushR = Math.max(1, this.radius[0]);
+        List<int[]> brush = new java.util.ArrayList<>();
+        double brushTotal = 0;
+        for (int ox = -brushR; ox <= brushR; ox++) {
+            for (int oz = -brushR; oz <= brushR; oz++) {
+                double d = Math.sqrt(ox * ox + oz * oz);
+                if (d <= brushR) {
+                    double w = 1 - d / (brushR + 0.5);
+                    brush.add(new int[] {ox, oz, (int) Math.round(w * 1000)});
+                    brushTotal += w;
+                }
+            }
+        }
         int drops = sx * sz * Math.max(1, this.iterations[0]);
-        double erodeRate = 0.15 + this.strength[0] * 0.5;
-        double depositRate = 0.3;
-        double inertia = 0.05;
-        double capacityFactor = 4 + this.strength[0] * 4;
-        double evaporate = 0.02;
+        // Tuned for block heights: one drop moves at most a fraction of a block per step
+        double erodeRate = 0.02 + this.strength[0] * 0.08;
+        double depositRate = this.depositSpeed[0];
+        double inertia = this.inertia[0];
+        double capacityFactor = this.capacity[0] * 0.25 * (0.6 + this.strength[0]);
+        double evaporate = this.evaporation[0];
+        double gravity = 4;
+        int life = this.lifetime[0];
         for (int d = 0; d < drops; d++) {
             double px = random.nextDouble() * (sx - 1);
             double pz = random.nextDouble() * (sz - 1);
@@ -93,7 +130,7 @@ public class ErosionTool extends SelectionEditTool {
             double speed = 1;
             double waterAmount = 1;
             double sediment = 0;
-            for (int life = 0; life < 48; life++) {
+            for (int step = 0; step < life; step++) {
                 int cx = (int) px;
                 int cz = (int) pz;
                 if (cx < 0 || cz < 0 || cx >= sx - 1 || cz >= sz - 1) {
@@ -126,7 +163,7 @@ public class ErosionTool extends SelectionEditTool {
                 pz += dz;
                 int nx = (int) px;
                 int nz = (int) pz;
-                if (nx < 0 || nz < 0 || nx >= sx - 1 || nz >= sz - 1) {
+                if (nx < 0 || nz < 0 || nx >= sx - 1 || nz >= sz - 1 || !inside[nx * sz + nz]) {
                     break;
                 }
                 double nfx = px - nx;
@@ -134,24 +171,35 @@ public class ErosionTool extends SelectionEditTool {
                 int j = nx * sz + nz;
                 double newHeight = h[j] * (1 - nfx) * (1 - nfz) + h[j + sz] * nfx * (1 - nfz) + h[j + 1] * (1 - nfx) * nfz + h[j + sz + 1] * nfx * nfz;
                 double delta = newHeight - height;
-                flow[i00] += 1;
-                double capacity = Math.max(-delta, 0.01) * speed * waterAmount * capacityFactor;
-                if (sediment > capacity || delta > 0) {
-                    double amount = delta > 0 ? Math.min(delta, sediment) : (sediment - capacity) * depositRate;
+                flow[i00] += (float) waterAmount;
+                double capacityNow = Math.max(-delta, 0.01) * speed * waterAmount * capacityFactor;
+                if (sediment > capacityNow || delta > 0) {
+                    // Drop sediment where the water slows down or fills a pit, at the four corners
+                    double amount = delta > 0 ? Math.min(delta, sediment) : (sediment - capacityNow) * depositRate;
                     sediment -= amount;
                     h[i00] += (float) (amount * (1 - fx) * (1 - fz));
                     h[i10] += (float) (amount * fx * (1 - fz));
                     h[i01] += (float) (amount * (1 - fx) * fz);
                     h[i11] += (float) (amount * fx * fz);
                 } else {
-                    double amount = Math.min((capacity - sediment) * erodeRate, -delta);
-                    sediment += amount;
-                    h[i00] -= (float) (amount * (1 - fx) * (1 - fz));
-                    h[i10] -= (float) (amount * fx * (1 - fz));
-                    h[i01] -= (float) (amount * (1 - fx) * fz);
-                    h[i11] -= (float) (amount * fx * fz);
+                    double amount = Math.min((capacityNow - sediment) * erodeRate, -delta);
+                    for (int[] bcell : brush) {
+                        int ex = cx + bcell[0];
+                        int ez = cz + bcell[1];
+                        if (ex < 0 || ez < 0 || ex >= sx || ez >= sz) {
+                            continue;
+                        }
+                        int e = ex * sz + ez;
+                        if (!inside[e]) {
+                            continue;
+                        }
+                        double take = amount * (bcell[2] / 1000.0) / brushTotal * softness[e];
+                        take = Math.min(take, Math.max(0, h[e] - (top[e] - 24)));
+                        h[e] -= (float) take;
+                        sediment += take;
+                    }
                 }
-                speed = Math.sqrt(Math.max(0, speed * speed - delta * 4));
+                speed = Math.min(5, Math.sqrt(Math.max(0, speed * speed - delta * gravity)));
                 waterAmount *= 1 - evaporate;
             }
         }
@@ -227,6 +275,12 @@ public class ErosionTool extends SelectionEditTool {
         }
     }
 
+    private static boolean soft(BlockState state) {
+        return state.is(Blocks.GRASS_BLOCK) || state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.PODZOL)
+            || state.is(Blocks.SAND) || state.is(Blocks.RED_SAND) || state.is(Blocks.GRAVEL) || state.is(Blocks.MUD)
+            || state.is(Blocks.MOSS_BLOCK) || state.is(Blocks.SNOW_BLOCK) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.CLAY);
+    }
+
     private Block depositBlock(BlockState surface, int x, int y, int z, Random random) {
         return switch (this.deposit[0]) {
             case 1 -> Blocks.GRAVEL;
@@ -263,6 +317,18 @@ public class ErosionTool extends SelectionEditTool {
             this.streams = !this.streams;
             changed = true;
         }
+        changed |= ImGui.sliderFloat(t("erosion.hard_rock"), this.hardRock, 0f, 1f, "%.2f");
+        if (ImGui.checkbox(t("erosion.expert"), this.expert)) {
+            this.expert = !this.expert;
+        }
+        if (this.expert) {
+            changed |= ImGui.sliderInt(t("erosion.radius"), this.radius, 1, 6);
+            changed |= ImGui.sliderFloat(t("erosion.inertia"), this.inertia, 0f, 0.9f, "%.2f");
+            changed |= ImGui.sliderFloat(t("erosion.capacity"), this.capacity, 1f, 12f, "%.1f");
+            changed |= ImGui.sliderFloat(t("erosion.deposit_speed"), this.depositSpeed, 0.05f, 1f, "%.2f");
+            changed |= ImGui.sliderFloat(t("erosion.evaporation"), this.evaporation, 0.005f, 0.1f, "%.3f");
+            changed |= ImGui.sliderInt(t("erosion.lifetime"), this.lifetime, 16, 160);
+        }
         changed |= dev.philiox.axiomaddons.Dice.slider(t("weather.variant"), this.variant, 1, 99);
         this.footer(changed, "erosion.hint");
     }
@@ -276,6 +342,13 @@ public class ErosionTool extends SelectionEditTool {
         tag.putBoolean("Gullies", this.paintGullies);
         tag.putBoolean("Streams", this.streams);
         tag.putInt("Variant", this.variant[0]);
+        tag.putInt("Radius", this.radius[0]);
+        tag.putFloat("Inertia", this.inertia[0]);
+        tag.putFloat("Capacity", this.capacity[0]);
+        tag.putFloat("DepositSpeed", this.depositSpeed[0]);
+        tag.putFloat("Evaporation", this.evaporation[0]);
+        tag.putInt("Lifetime", this.lifetime[0]);
+        tag.putFloat("HardRock", this.hardRock[0]);
         tag.putBoolean("LivePreview", this.livePreview);
     }
 
@@ -288,6 +361,13 @@ public class ErosionTool extends SelectionEditTool {
         this.paintGullies = tag.getBooleanOr("Gullies", true);
         this.streams = tag.getBooleanOr("Streams", false);
         this.variant[0] = Math.clamp(tag.getIntOr("Variant", 1), 1, 99);
+        this.radius[0] = Math.clamp(tag.getIntOr("Radius", 3), 1, 6);
+        this.inertia[0] = tag.getFloatOr("Inertia", 0.3f);
+        this.capacity[0] = tag.getFloatOr("Capacity", 4f);
+        this.depositSpeed[0] = tag.getFloatOr("DepositSpeed", 0.3f);
+        this.evaporation[0] = tag.getFloatOr("Evaporation", 0.02f);
+        this.lifetime[0] = Math.clamp(tag.getIntOr("Lifetime", 64), 16, 160);
+        this.hardRock[0] = tag.getFloatOr("HardRock", 0.4f);
         this.livePreview = tag.getBooleanOr("LivePreview", true);
         this.dirty = true;
     }

@@ -51,6 +51,10 @@ public final class AddonTools {
         ToolManager.addTool(new CategoryReplaceTool());
         ToolManager.addTool(new ClutterBrushTool());
         ToolManager.addTool(new ShapePainterTool());
+        ToolManager.addTool(new StrataTool());
+        ToolManager.addTool(new CliffTool());
+        ToolManager.addTool(new SplatPainterTool());
+        ToolManager.addTool(new TreeBuilderTool());
     }
 
 }

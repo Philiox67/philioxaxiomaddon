@@ -55,7 +55,11 @@ public final class AddonIcons {
     public static final char REPLACE = BASE + 37;
     public static final char SHAPE_PAINTER = BASE + 38;
     public static final char CLUTTER = BASE + 39;
-    private static final char LAST = CLUTTER;
+    public static final char STRATA = BASE + 40;
+    public static final char CLIFF = BASE + 41;
+    public static final char SPLAT = BASE + 42;
+    public static final char TREE_BUILDER = BASE + 43;
+    private static final char LAST = TREE_BUILDER;
 
     private static ImDrawList list;
     private static float originX;
@@ -123,6 +127,10 @@ public final class AddonIcons {
             case REPLACE -> replace();
             case SHAPE_PAINTER -> shapePainter();
             case CLUTTER -> clutter();
+            case STRATA -> strata();
+            case CLIFF -> cliff();
+            case SPLAT -> splat();
+            case TREE_BUILDER -> treeBuilder();
             default -> {
             }
         }
@@ -606,6 +614,46 @@ public final class AddonIcons {
         rectFilled(0.8f, 0.7f, 0.86f, 0.92f);
         circleFilled(0.83f, 0.66f, 0.12f);
         line(0.0f, 0.94f, 1.0f, 0.94f);
+    }
+
+    private static void strata() {
+        // Tilted rock layers in a block
+        rect(0.06f, 0.1f, 0.94f, 0.9f);
+        line(0.06f, 0.34f, 0.94f, 0.18f);
+        line(0.06f, 0.52f, 0.94f, 0.36f);
+        line(0.06f, 0.62f, 0.94f, 0.46f);
+        line(0.06f, 0.82f, 0.94f, 0.66f);
+        quadFilled(0.06f, 0.52f, 0.94f, 0.36f, 0.94f, 0.46f, 0.06f, 0.62f);
+    }
+
+    private static void cliff() {
+        // A tall wall with a ledge and an overhang, ground in front
+        polyline(0.0f, 0.95f, 0.35f, 0.95f, 0.38f, 0.62f, 0.5f, 0.6f, 0.46f, 0.3f, 0.32f, 0.18f, 0.36f, 0.08f, 1.0f, 0.08f);
+        quadFilled(0.36f, 0.08f, 1.0f, 0.08f, 1.0f, 0.95f, 0.5f, 0.95f);
+        triangleFilled(0.36f, 0.08f, 0.5f, 0.3f, 0.5f, 0.08f);
+        line(0.0f, 0.95f, 1.0f, 0.95f);
+    }
+
+    private static void splat() {
+        // A slope painted in three zones: snow on top, rock, grass at the bottom
+        polyline(0.0f, 0.95f, 0.3f, 0.75f, 0.55f, 0.35f, 0.72f, 0.12f, 1.0f, 0.3f);
+        triangleFilled(0.6f, 0.28f, 0.72f, 0.12f, 0.84f, 0.2f);
+        line(0.3f, 0.75f, 0.42f, 0.95f);
+        line(0.48f, 0.47f, 0.64f, 0.66f);
+        circleFilled(0.16f, 0.94f, 0.05f);
+        circleFilled(0.84f, 0.84f, 0.1f);
+    }
+
+    private static void treeBuilder() {
+        // A branching tree skeleton with leaf clusters
+        line(0.5f, 0.98f, 0.5f, 0.55f);
+        line(0.5f, 0.7f, 0.25f, 0.45f);
+        line(0.5f, 0.6f, 0.78f, 0.38f);
+        line(0.5f, 0.55f, 0.52f, 0.25f);
+        circleFilled(0.22f, 0.4f, 0.13f);
+        circleFilled(0.8f, 0.33f, 0.13f);
+        circleFilled(0.52f, 0.18f, 0.15f);
+        line(0.42f, 0.98f, 0.58f, 0.98f);
     }
 
     // ---- Drawing helpers ----
