@@ -6,3 +6,4 @@ run/
 *.iml
 # Axiom is "All Rights Reserved", never commit it
 libs/*.jar
+logs/
