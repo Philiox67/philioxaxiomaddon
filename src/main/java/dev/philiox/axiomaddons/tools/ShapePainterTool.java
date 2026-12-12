@@ -48,6 +48,8 @@ public class ShapePainterTool extends LiveEditTool {
     private final int[] rotation = {1};
     private final int[] anchor = {0};
     private boolean ownColours = true;
+    /** Rock shapes: every stone of every placed shape in new colours. */
+    private boolean colourfulStones = true;
     private boolean onlyAir = true;
     private boolean vary = false;
     private final float[] sizeVariation = {0.3f};
@@ -177,13 +179,29 @@ public class ShapePainterTool extends LiveEditTool {
         int sz = Math.max(1, (int) Math.round(this.sizeZ[0] * scale * (this.vary ? 1 + (this.random.nextDouble() - 0.5) * this.sizeVariation[0] * 0.4 : 1)));
 
         Object settings = ExtraShapes.packShape(shape);
-        List<Runnable> restore = this.vary && this.varySettings && settings != null ? this.randomize(settings) : List.of();
-        ExtraShapes.Painted painted;
-        try {
-            painted = ExtraShapes.painted(shape, sx, sy, sz);
-        } finally {
-            restore.forEach(Runnable::run);
+        List<Runnable> restore = new ArrayList<>();
+        if (this.vary && this.varySettings && settings != null) {
+            restore.addAll(this.randomize(settings));
         }
+        boolean stones = this.colourfulStones && ExtraShapes.isRock(shape);
+        if (stones) {
+            Runnable back = ExtraShapes.colourfulStones(shape, this.random.nextLong());
+            if (back != null) {
+                restore.add(back);
+            }
+        }
+        // The shape reads some settings while it is filled, so they are only put back once it is placed
+        try {
+            this.fill(canvas, at, face, shape, sx, sy, sz, stones);
+        } finally {
+            for (int i = restore.size() - 1; i >= 0; i--) {
+                restore.get(i).run();
+            }
+        }
+    }
+
+    private void fill(Canvas canvas, BlockPos at, Direction face, int shape, int sx, int sy, int sz, boolean stones) {
+        ExtraShapes.Painted painted = ExtraShapes.painted(shape, sx, sy, sz);
         if (painted == null) {
             return;
         }
@@ -232,13 +250,14 @@ public class ShapePainterTool extends LiveEditTool {
                     if (this.onlyAir && !canvas.get(x, y, z).isAir()) {
                         continue;
                     }
-                    BlockState state = this.ownColours ? painted.material(nx, ny, nz) : null;
+                    BlockState state = this.ownColours || stones ? painted.material(nx, ny, nz) : null;
                     positions.add(new BlockPos(x, y, z));
                     states.add(state != null ? state : this.block);
                 }
             }
         }
-        UnaryOperator<BlockState> recolour = this.colours.forShape(states, this.random);
+        // Colourful stones already have their own colours per stone
+        UnaryOperator<BlockState> recolour = stones ? null : this.colours.forShape(states, this.random);
         for (int i = 0; i < positions.size(); i++) {
             BlockPos pos = positions.get(i);
             BlockState state = states.get(i);
@@ -332,6 +351,14 @@ public class ShapePainterTool extends LiveEditTool {
         if (ImGui.checkbox(t("painter.own_colours"), this.ownColours)) {
             this.ownColours = !this.ownColours;
         }
+        if (ExtraShapes.isRock(shape)) {
+            if (ImGui.checkbox(t("painter.colourful_stones"), this.colourfulStones)) {
+                this.colourfulStones = !this.colourfulStones;
+            }
+            if (this.colourfulStones) {
+                ImGui.textWrapped(t("painter.colourful_stones.hint"));
+            }
+        }
         ImGui.text(t("painter.block"));
         ImGui.sameLine();
         if (ImGuiHelper.blockStateButton(ServerCustomBlocks.getCustomOrVanillaStateFor(this.block), 1, 32)) {
@@ -370,6 +397,7 @@ public class ShapePainterTool extends LiveEditTool {
         tag.putInt("Anchor", this.anchor[0]);
         tag.putBoolean("OwnColours", this.ownColours);
         tag.putBoolean("OnlyAir", this.onlyAir);
+        tag.putBoolean("ColourfulStones", this.colourfulStones);
         tag.putBoolean("Vary", this.vary);
         tag.putFloat("SizeVariation", this.sizeVariation[0]);
         tag.putBoolean("VarySettings", this.varySettings);
@@ -389,6 +417,7 @@ public class ShapePainterTool extends LiveEditTool {
         this.anchor[0] = Math.clamp(tag.getIntOr("Anchor", 0), 0, ANCHOR_KEYS.length - 1);
         this.ownColours = tag.getBooleanOr("OwnColours", true);
         this.onlyAir = tag.getBooleanOr("OnlyAir", true);
+        this.colourfulStones = tag.getBooleanOr("ColourfulStones", true);
         this.vary = tag.getBooleanOr("Vary", false);
         this.sizeVariation[0] = tag.getFloatOr("SizeVariation", 0.3f);
         this.varySettings = tag.getBooleanOr("VarySettings", true);

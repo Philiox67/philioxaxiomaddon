@@ -116,6 +116,8 @@ final class RockShapes {
         boolean snow = false;
         final int[] colourMaterial = {0};
         final boolean[] colours = allColours();
+        /** Set by the Shape Painter for one placement, so every placed rock mixes its colours anew. 0 = use the variant. */
+        long colourSeed = 0;
 
         abstract float[] size();
 
@@ -213,7 +215,7 @@ final class RockShapes {
                 return definition;
             }
             int palette = this.palette[0];
-            BlockState[] colourful = palette == COLOURFUL ? colourBlocks(this.colourMaterial[0], this.colours, c.seed) : null;
+            BlockState[] colourful = palette == COLOURFUL ? colourBlocks(this.colourMaterial[0], this.colours, this.colourSeed != 0 ? this.colourSeed : c.seed) : null;
             boolean moss = this.moss;
             boolean snow = this.snow;
             double snowLine = this.snowLine[0] * 2 - 1;
@@ -240,6 +242,31 @@ final class RockShapes {
                 return stone(palette, kind == Kind.ACCENT, c, x, y, z);
             });
         }
+    }
+
+    /**
+     * For one Shape Painter placement: turns on the colourful palette with freshly mixed colours. Returns what puts
+     * the settings back, or null when the shape is no rock.
+     */
+    static Runnable colourfulOnce(PackShape shape, long seed) {
+        if (!(shape instanceof Rock rock)) {
+            return null;
+        }
+        boolean auto = rock.autoColours;
+        int palette = rock.palette[0];
+        long old = rock.colourSeed;
+        rock.autoColours = true;
+        rock.palette[0] = COLOURFUL;
+        rock.colourSeed = seed == 0 ? 1 : seed;
+        return () -> {
+            rock.autoColours = auto;
+            rock.palette[0] = palette;
+            rock.colourSeed = old;
+        };
+    }
+
+    static boolean isRock(PackShape shape) {
+        return shape instanceof Rock;
     }
 
     static boolean[] allColours() {
@@ -756,6 +783,360 @@ final class RockShapes {
     static List<PackShape> stacked() {
         return List.of(new SlabStack(), new Cairn(), new BlockStack(), new LeaningStack(), new BoulderPile(),
             new StackedRidge(), new TorCluster(), new BasaltStack());
+    }
+
+    // ---- More stacked stones, added after the autumn shapes so older indices stay the same ----
+
+    static List<PackShape> stackedMore() {
+        return List.of(new PebbleTower(), new StoneArch(), new DryStoneWall(), new StoneCircle(), new BalancedRock(),
+            new StoneSpiral());
+    }
+
+    // ---- 24 Pebble Tower: many small round pebbles balanced in a swaying column ----
+
+    static final class PebbleTower extends Rock {
+        final int[] stones = {9};
+        final float[] sway = {0.25f};
+
+        public String key() {
+            return "pebble_tower";
+        }
+
+        float[] size() {
+            return new float[] {11, 27, 11};
+        }
+
+        int defaultPalette() {
+            return 6;
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.stones", this.stones, 3, 18);
+            c |= slider("rock.sway", this.sway, 0f, 0.6f);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double[] weights = new double[count];
+            double total = 0;
+            for (int i = 0; i < count; i++) {
+                weights[i] = (1.3 - i * 0.5 / count) * (0.7 + hash(i, 101, c.seed) * 0.6);
+                total += weights[i];
+            }
+            double phase = hash(3, 102, c.seed) * Math.PI * 2;
+            double y = -1;
+            for (int i = 0; i < count; i++) {
+                double thickness = weights[i] / total * 2;
+                double cy = y + thickness / 2;
+                y += thickness;
+                double t = (i + 0.5) / count;
+                double shrink = 1 - i * 0.45 / count;
+                double ox = Math.sin(t * 5 + phase) * this.sway[0] * t + (hash(i, 103, c.seed) - 0.5) * 0.1;
+                double oz = Math.cos(t * 4 + phase) * this.sway[0] * t + (hash(i, 104, c.seed) - 0.5) * 0.1;
+                double a = (0.6 + hash(i, 105, c.seed) * 0.3) * shrink;
+                double d = (0.55 + hash(i, 106, c.seed) * 0.3) * shrink;
+                if (stone(c, nx, ny, nz, ox, cy, oz, a, thickness * 0.62, d, hash(i, 107, c.seed) * Math.PI, 2.2, 100 + i)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
+    // ---- 25 Stone Arch: an arch built from single stones on two stone legs ----
+
+    static final class StoneArch extends Rock {
+        final int[] stones = {13};
+        final float[] thickness = {0.2f};
+
+        public String key() {
+            return "stone_arch";
+        }
+
+        float[] size() {
+            return new float[] {31, 23, 9};
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.stones", this.stones, 5, 31);
+            c |= slider("rock.stone_thickness", this.thickness, 0.08f, 0.4f);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            // Work in blocks so the stones keep their shape however the arch is stretched
+            double thick = Math.max(1, this.thickness[0] * Math.min(c.hx, c.hy));
+            double width = Math.max(1, c.hx - thick);
+            double height = 2 * c.hy - thick;
+            double legTop = Math.max(0, height - width);
+            double ry = height - legTop;
+            double px = nx * c.hx;
+            double py = (ny + 1) * c.hy;
+            // The path: up the left leg, over the arc, down the right leg, sampled as a line
+            int samples = 72;
+            double[] xs = new double[samples + 1];
+            double[] ys = new double[samples + 1];
+            double arc = Math.PI * (width + ry) / 2;
+            double total = 2 * legTop + arc;
+            for (int i = 0; i <= samples; i++) {
+                double s = total * i / samples;
+                if (s <= legTop) {
+                    xs[i] = -width;
+                    ys[i] = s;
+                } else if (s >= legTop + arc) {
+                    xs[i] = width;
+                    ys[i] = legTop - (s - legTop - arc);
+                } else {
+                    double angle = Math.PI * (1 - (s - legTop) / arc);
+                    xs[i] = width * Math.cos(angle);
+                    ys[i] = legTop + ry * Math.sin(angle);
+                }
+            }
+            // Nearest point on the path
+            double best = Double.MAX_VALUE;
+            double along = 0;
+            double across = 0;
+            for (int i = 0; i < samples; i++) {
+                double ex = xs[i + 1] - xs[i];
+                double ey = ys[i + 1] - ys[i];
+                double length = Math.sqrt(ex * ex + ey * ey);
+                if (length < 1e-9) {
+                    continue;
+                }
+                double u = Math.clamp(((px - xs[i]) * ex + (py - ys[i]) * ey) / (length * length), 0, 1);
+                double qx = xs[i] + ex * u - px;
+                double qy = ys[i] + ey * u - py;
+                double distance = qx * qx + qy * qy;
+                if (distance < best) {
+                    best = distance;
+                    along = total * (i + u) / samples;
+                    across = Math.sqrt(distance);
+                }
+            }
+            int count = this.stones[0];
+            double piece = total / count;
+            int index = Math.min(count - 1, (int) (along / piece));
+            double local = (along - piece * (index + 0.5)) / (piece * 0.5 * 0.94);
+            double size = 1 + (hash(index, 111, c.seed) - 0.5) * 0.25;
+            double v = Math.pow(Math.abs(local), 4) + Math.pow(across / (thick * size), 4) + Math.pow(Math.abs(nz) / 0.95, 4);
+            if (v <= 1 + c.rough * 0.4 * c.fine(nx, ny, nz, 112)) {
+                HIT.get()[0] = 110 + index;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    // ---- 26 Dry Stone Wall: rows of stones of every length, capped with standing stones ----
+
+    static final class DryStoneWall extends Rock {
+        final int[] rows = {4};
+        final float[] stoneLength = {0.25f};
+        boolean coping = true;
+
+        public String key() {
+            return "dry_stone_wall";
+        }
+
+        float[] size() {
+            return new float[] {33, 9, 5};
+        }
+
+        int defaultPalette() {
+            return 7;
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.rows", this.rows, 2, 10);
+            c |= slider("rock.stone_length", this.stoneLength, 0.08f, 0.6f);
+            this.coping = toggle("rock.coping", this.coping, changed);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int rows = this.rows[0] + (this.coping ? 1 : 0);
+            double level = 2.0 / rows;
+            int row = Math.min(rows - 1, (int) Math.floor((ny + 1) / level));
+            boolean top = this.coping && row == rows - 1;
+            double cy = -1 + level * (row + 0.5);
+            // Stone joints along the wall, shifted every row
+            double base = top ? 0.07 : this.stoneLength[0];
+            double x = -1 - hash(row, 121, c.seed) * base;
+            int index = 0;
+            double start = x;
+            double length = 0;
+            while (true) {
+                length = base * (top ? 0.8 + hash(index, row * 31 + 122, c.seed) * 0.5 : 0.6 + hash(index, row * 31 + 122, c.seed) * 0.9);
+                if (x + length >= nx) {
+                    start = x;
+                    break;
+                }
+                x += length;
+                index++;
+            }
+            double half = length / 2;
+            double lx = (nx - start - half) / (half * 0.93);
+            double height = top ? level * 0.5 * (0.9 + hash(index, row * 31 + 123, c.seed) * 0.15) : level * 0.5 * 0.92;
+            double ly = (ny - cy) / height;
+            double depth = (top ? 0.75 : 0.95) * (0.85 + hash(index, row * 31 + 124, c.seed) * 0.15);
+            double v = Math.pow(Math.abs(lx), 4) + Math.pow(Math.abs(ly), 4) + Math.pow(Math.abs(nz) / depth, 4);
+            if (v <= 1 + c.rough * 0.4 * c.fine(nx, ny, nz, 125)) {
+                HIT.get()[0] = 120 + row * 5 + index;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    // ---- 27 Stone Circle: standing stones in a ring, some carrying a lintel ----
+
+    static final class StoneCircle extends Rock {
+        final int[] stones = {12};
+        boolean lintels = true;
+        boolean altar = true;
+
+        public String key() {
+            return "stone_circle";
+        }
+
+        float[] size() {
+            return new float[] {41, 13, 41};
+        }
+
+        int defaultPalette() {
+            return 0;
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.stones", this.stones, 4, 24);
+            this.lintels = toggle("rock.lintels", this.lintels, changed);
+            this.altar = toggle("rock.altar", this.altar, changed);
+            return c;
+        }
+
+        private double top(Ctx c, int i) {
+            return 1 - (this.lintels ? 0.35 : 0) - hash(i, 131, c.seed) * 0.25;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double radius = 0.8;
+            for (int i = 0; i < count; i++) {
+                double theta = (i + (hash(i, 132, c.seed) - 0.5) * 0.2) / count * Math.PI * 2;
+                double top = this.top(c, i);
+                double a = Math.min(0.12, Math.PI * radius / count * 0.6) * (0.8 + hash(i, 133, c.seed) * 0.3);
+                if (stone(c, nx, ny, nz, Math.cos(theta) * radius, (top - 1) / 2, Math.sin(theta) * radius,
+                    a, (top + 1) / 2, 0.055, -(theta + Math.PI / 2), 6, 130 + i * 2)) {
+                    return true;
+                }
+            }
+            if (this.lintels) {
+                for (int i = 0; i + 1 < count; i += 2) {
+                    double t0 = (double) i / count * Math.PI * 2;
+                    double t1 = (double) (i + 1) / count * Math.PI * 2;
+                    double mid = (t0 + t1) / 2;
+                    double low = Math.min(this.top(c, i), this.top(c, i + 1));
+                    double half = Math.sin((t1 - t0) / 2) * radius + 0.1;
+                    double r = Math.cos((t1 - t0) / 2) * radius;
+                    if (stone(c, nx, ny, nz, Math.cos(mid) * r, low + 0.15, Math.sin(mid) * r,
+                        half, 0.15, 0.06, -(mid + Math.PI / 2), 6, 131 + i * 2)) {
+                        return true;
+                    }
+                }
+            }
+            return this.altar && stone(c, nx, ny, nz, 0, -0.82, 0, 0.16, 0.18, 0.1,
+                hash(1, 134, c.seed) * Math.PI, 5, 129);
+        }
+    }
+
+    // ---- 28 Balanced Rock: a huge boulder resting on a few small stones ----
+
+    static final class BalancedRock extends Rock {
+        final int[] stones = {2};
+        final float[] boulder = {0.85f};
+
+        public String key() {
+            return "balanced_rock";
+        }
+
+        float[] size() {
+            return new float[] {21, 25, 21};
+        }
+
+        int defaultPalette() {
+            return 4;
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.stones", this.stones, 1, 5);
+            c |= slider("rock.boulder_size", this.boulder, 0.4f, 1f);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double pedestal = 0.35 + count * 0.12;
+            double level = pedestal / count;
+            for (int i = 0; i < count; i++) {
+                double cy = -1 + level * (i + 0.5);
+                double a = (0.26 - i * 0.03) * (0.85 + hash(i, 141, c.seed) * 0.3);
+                double ox = (hash(i, 142, c.seed) - 0.5) * 0.12;
+                double oz = (hash(i, 143, c.seed) - 0.5) * 0.12;
+                if (stone(c, nx, ny, nz, ox, cy, oz, a, level * 0.6, a * 0.9, hash(i, 144, c.seed) * Math.PI, 2.4, 140 + i)) {
+                    return true;
+                }
+            }
+            double bottom = -1 + pedestal;
+            double b = (1 - bottom) / 2 * 0.97;
+            double size = this.boulder[0] * 0.95;
+            return stone(c, nx, ny, nz, (hash(5, 145, c.seed) - 0.5) * 0.2, bottom + b, (hash(5, 146, c.seed) - 0.5) * 0.2,
+                size, b, size * (0.75 + hash(5, 147, c.seed) * 0.2), hash(5, 148, c.seed) * Math.PI, 2.3, 140 + count);
+        }
+    }
+
+    // ---- 29 Stone Spiral: flat stones rising in a spiral around a stone pillar ----
+
+    static final class StoneSpiral extends Rock {
+        final int[] stones = {16};
+        final float[] turns = {1.5f};
+        boolean core = true;
+
+        public String key() {
+            return "stone_spiral";
+        }
+
+        float[] size() {
+            return new float[] {31, 25, 31};
+        }
+
+        int defaultPalette() {
+            return 1;
+        }
+
+        boolean options(boolean[] changed) {
+            boolean c = slider("rock.stones", this.stones, 6, 48);
+            c |= slider("rock.turns", this.turns, 0.5f, 4f);
+            this.core = toggle("rock.core", this.core, changed);
+            return c;
+        }
+
+        boolean inside(Ctx c, double nx, double ny, double nz) {
+            int count = this.stones[0];
+            double radius = this.core ? 0.62 : 0.55;
+            double step = 2.0 / count;
+            double around = Math.PI * 2 * this.turns[0] / count;
+            for (int i = 0; i < count; i++) {
+                double theta = i * around + hash(0, 151, c.seed) * Math.PI * 2;
+                double cy = -1 + step * (i + 0.5);
+                double a = Math.max(0.12, Math.min(0.3, around * radius * 0.6)) * (0.9 + hash(i, 152, c.seed) * 0.2);
+                if (stone(c, nx, ny, nz, Math.cos(theta) * radius, cy, Math.sin(theta) * radius, a, Math.max(step * 0.5, 0.06),
+                    0.3, -(theta + Math.PI / 2), 5, 150 + i)) {
+                    return true;
+                }
+            }
+            return this.core && tower(c, nx, ny, nz, 0, 0, 0.28, 0.28, 1, Math.max(3, count / 4), 3, 160 + count);
+        }
     }
 
     /**
