@@ -4,7 +4,6 @@
   "philioxaxiomaddons.shape.boat": "Boat",
   "philioxaxiomaddons.shape.roof": "Roof",
   "philioxaxiomaddons.shape.arch": "Arch",
-
   "philioxaxiomaddons.star.points": "Points",
   "philioxaxiomaddons.star.inner_radius": "Inner Radius",
   "philioxaxiomaddons.star.style": "Style",
@@ -15,9 +14,7 @@
   "philioxaxiomaddons.star.orientation": "Orientation",
   "philioxaxiomaddons.star.orientation.standing": "Standing",
   "philioxaxiomaddons.star.orientation.lying": "Lying",
-
   "philioxaxiomaddons.egg.pointiness": "Pointiness",
-
   "philioxaxiomaddons.boat.mode": "Mode",
   "philioxaxiomaddons.boat.mode.hull": "Hull",
   "philioxaxiomaddons.boat.mode.frame": "Frame (keel and ribs)",
@@ -50,7 +47,6 @@
   "philioxaxiomaddons.boat.story_height": "Story Height (Blocks)",
   "philioxaxiomaddons.boat.windows": "Windows",
   "philioxaxiomaddons.boat.hint.ship": "Bow at +X. Hull, castles and rigging use the active block, masts and sails are always solid. With Hollow the hull and the castles get rooms inside.",
-
   "philioxaxiomaddons.roof.type": "Type",
   "philioxaxiomaddons.roof.type.gable": "Gable",
   "philioxaxiomaddons.roof.type.hip": "Hip",
@@ -58,7 +54,6 @@
   "philioxaxiomaddons.roof.type.barrel": "Barrel",
   "philioxaxiomaddons.roof.open_bottom": "Open Bottom (with Hollow)",
   "philioxaxiomaddons.roof.hint": "Ridge along X, slopes towards Z. Width Z and height Y set the pitch.",
-
   "philioxaxiomaddons.arch.form": "Form",
   "philioxaxiomaddons.arch.form.round": "Round",
   "philioxaxiomaddons.arch.form.pointed": "Pointed",
@@ -68,7 +63,6 @@
   "philioxaxiomaddons.arch.thickness": "Thickness (Blocks)",
   "philioxaxiomaddons.arch.rise": "Arch Rise",
   "philioxaxiomaddons.arch.hint": "Width X, height Y, depth Z. The opening is at the bottom.",
-
   "philioxaxiomaddons.shape.tornado": "Tornado",
   "philioxaxiomaddons.shape.skull": "Skull",
   "philioxaxiomaddons.shape.heart": "Heart",
@@ -76,7 +70,6 @@
   "philioxaxiomaddons.shape.crystal": "Crystal",
   "philioxaxiomaddons.shape.onion_dome": "Onion Dome",
   "philioxaxiomaddons.shape.helix": "Spiral Staircase",
-
   "philioxaxiomaddons.tornado.bottom": "Bottom Width",
   "philioxaxiomaddons.tornado.curve": "Funnel Shape",
   "philioxaxiomaddons.tornado.sway": "Sway",
@@ -100,18 +93,15 @@
   "philioxaxiomaddons.helix.inner": "Inner Radius",
   "philioxaxiomaddons.helix.thickness": "Step Thickness (Blocks)",
   "philioxaxiomaddons.helix.pillar": "Center Pillar",
-
   "philioxaxiomaddons.tool.tree": "Tree Generator",
   "philioxaxiomaddons.tool.bridge": "Bridge",
   "philioxaxiomaddons.tool.weathering": "Weathering",
   "philioxaxiomaddons.tool.gradient_fill": "Gradient Fill",
   "philioxaxiomaddons.tool.colour_palette": "Colour Palette",
-
   "philioxaxiomaddons.history.tree": "Placed tree",
   "philioxaxiomaddons.history.bridge": "Built bridge",
   "philioxaxiomaddons.history.weathering": "Weathered",
   "philioxaxiomaddons.history.gradient": "Filled gradient",
-
   "philioxaxiomaddons.tree.type": "Tree Type",
   "philioxaxiomaddons.tree.type.oak": "Oak (round)",
   "philioxaxiomaddons.tree.type.spruce": "Spruce (cone)",
@@ -139,7 +129,6 @@
   "philioxaxiomaddons.tree.new_seed_each": "Every Tree Different",
   "philioxaxiomaddons.tree.reroll": "Reroll",
   "philioxaxiomaddons.tree.hint": "Right click places the previewed tree. Undo with Ctrl+Z.",
-
   "philioxaxiomaddons.bridge.style": "Style",
   "philioxaxiomaddons.bridge.style.arch": "Arch Bridge",
   "philioxaxiomaddons.bridge.style.suspension": "Suspension Bridge",
@@ -162,7 +151,6 @@
   "philioxaxiomaddons.bridge.hint.start": "Right click the start point. The deck uses your active block.",
   "philioxaxiomaddons.bridge.hint.end": "Right click the end point.",
   "philioxaxiomaddons.bridge.hint.place": "Enter builds the bridge, Esc cancels, right click starts over.",
-
   "philioxaxiomaddons.weathering.mode": "Mode",
   "philioxaxiomaddons.weathering.mode.curated": "Real Variants (cracked, mossy)",
   "philioxaxiomaddons.weathering.mode.colour": "Similar Colours",
@@ -171,7 +159,6 @@
   "philioxaxiomaddons.weathering.strength": "Strength",
   "philioxaxiomaddons.weathering.variety": "Colour Variety",
   "philioxaxiomaddons.weathering.hint": "Hold right click and paint over blocks. Releasing applies the change.",
-
   "philioxaxiomaddons.gradient.block_a": "From",
   "philioxaxiomaddons.gradient.block_b": "To",
   "philioxaxiomaddons.gradient.pick_hint": "Clicking a block takes your active block.",
@@ -202,7 +189,6 @@
   "philioxaxiomaddons.gradient.refresh": "Recalculate",
   "philioxaxiomaddons.gradient.no_selection": "Select an area with a selection tool first.",
   "philioxaxiomaddons.gradient.too_large": "The selection is too large (more than 4 million blocks).",
-
   "philioxaxiomaddons.palette.matching": "Matching Blocks",
   "philioxaxiomaddons.palette.matching_for": "Similar to: %s",
   "philioxaxiomaddons.palette.use_active": "Use Active Block",
@@ -211,14 +197,12 @@
   "philioxaxiomaddons.palette.only_full": "Full Blocks Only",
   "philioxaxiomaddons.palette.no_colour": "There is no colour data for this block.",
   "philioxaxiomaddons.palette.hint": "Click a block to make it the active block. Right click in the world shows matching blocks for that block.",
-
   "philioxaxiomaddons.filter.title": "Block Filter",
   "philioxaxiomaddons.filter.exclude_custom": "Exclude Server Custom Blocks (Nexo, ItemsAdder, Oraxen)",
   "philioxaxiomaddons.filter.add_active": "Blacklist Active Block",
   "philioxaxiomaddons.filter.empty": "The blacklist is empty. Make a block your active block and press the button above.",
   "philioxaxiomaddons.filter.remove_hint": "Blacklisted blocks, click one to remove it:",
   "philioxaxiomaddons.filter.clear": "Clear Blacklist",
-
   "philioxaxiomaddons.skull.eye_spacing": "Eye Spacing",
   "philioxaxiomaddons.skull.eye_depth": "Eye Depth",
   "philioxaxiomaddons.skull.nose_size": "Nose Size",
@@ -238,7 +222,6 @@
   "philioxaxiomaddons.skull.dent_size": "Dent Size",
   "philioxaxiomaddons.skull.dent_depth": "Dent Depth",
   "philioxaxiomaddons.skull.seed": "Variant",
-
   "philioxaxiomaddons.shape.greek_column": "Greek Column",
   "philioxaxiomaddons.shape.vase": "Vase",
   "philioxaxiomaddons.shape.bell": "Bell",
@@ -254,7 +237,6 @@
   "philioxaxiomaddons.shape.lightning": "Lightning Bolt",
   "philioxaxiomaddons.shape.torus_knot": "Torus Knot",
   "philioxaxiomaddons.shape.dna": "DNA Double Helix",
-
   "philioxaxiomaddons.pack.hollow_hint": "Tip: enable Hollow, the top stays open.",
   "philioxaxiomaddons.pack.flutes": "Flutes",
   "philioxaxiomaddons.pack.flute_depth": "Flute Depth",
@@ -296,7 +278,6 @@
   "philioxaxiomaddons.pack.knot_hint": "P 2 and Q 3 is the classic trefoil knot. P and Q should not share a divisor.",
   "philioxaxiomaddons.pack.strand": "Strand Thickness",
   "philioxaxiomaddons.pack.rung_spacing": "Rung Spacing (0 = none)",
-
   "philioxaxiomaddons.tool.wave": "Ocean Wave",
   "philioxaxiomaddons.history.wave": "Placed wave",
   "philioxaxiomaddons.wave.type": "Wave Type",
@@ -336,7 +317,6 @@
   "philioxaxiomaddons.wave.face_camera": "Front Faces Me",
   "philioxaxiomaddons.wave.angle": "Angle",
   "philioxaxiomaddons.wave.hint": "The preview follows the cursor, right click places the wave. Undo with Ctrl+Z.",
-
   "philioxaxiomaddons.tool.ocean_painter": "Ocean Painter",
   "philioxaxiomaddons.history.ocean": "Painted ocean",
   "philioxaxiomaddons.ocean.brush_radius": "Brush Radius",
@@ -355,7 +335,6 @@
   "philioxaxiomaddons.ocean.shore_foam": "Shore Foam Width",
   "philioxaxiomaddons.ocean.face_camera": "Waves Roll Towards Me",
   "philioxaxiomaddons.ocean.hint": "Hold right click and paint the sea. On release the shore is calculated and everything is placed. Esc cancels, Ctrl+Z undoes.",
-
   "philioxaxiomaddons.tool.block_display": "Block Displays",
   "philioxaxiomaddons.history.block_display": "Converted to block displays",
   "philioxaxiomaddons.display.only_visible": "Only Visible Blocks (skips hidden inner blocks)",
@@ -368,7 +347,6 @@
   "philioxaxiomaddons.display.progress": "Spawning: %s of %s",
   "philioxaxiomaddons.display.delete_last": "Delete Last Conversion (%s Displays)",
   "philioxaxiomaddons.display.hint": "Select an area first. Enter or the button converts it. Removed blocks come back with Ctrl+Z, the displays are deleted with the button above. All displays get the tag %s.",
-
   "philioxaxiomaddons.tool.ship": "Ship Builder",
   "philioxaxiomaddons.history.ship": "Placed ship",
   "philioxaxiomaddons.ship.wood": "Wood",
@@ -414,7 +392,6 @@
   "philioxaxiomaddons.ship.bowsprit": "Bowsprit Length",
   "philioxaxiomaddons.ship.lanterns": "Lanterns",
   "philioxaxiomaddons.ship.hint": "The preview follows the cursor, right click places the ship. Click the water surface, the ship floats with its draft below it. Undo with Ctrl+Z.",
-
   "philioxaxiomaddons.smoothing": "Stairs and Slabs at the Edges (Philiox)",
   "philioxaxiomaddons.smoothing.no_variants": "The active block has no stairs or slabs, the shape stays made of full blocks.",
   "philioxaxiomaddons.filter.axiom": "Also Apply to Axiom (Autoshade and other colour features)",
@@ -451,7 +428,6 @@
   "philioxaxiomaddons.pack.brim_thickness": "Brim Thickness (Blocks)",
   "philioxaxiomaddons.pack.band_height": "Band Height",
   "philioxaxiomaddons.pack.hat_hint": "Tip: build the parts one after another with different blocks at the same spot, e.g. the cap in red wool and the brim in white wool. The tip leans towards +X.",
-
   "philioxaxiomaddons.shape.snowman": "Snowman",
   "philioxaxiomaddons.shape.gift": "Gift",
   "philioxaxiomaddons.shape.candy_cane": "Candy Cane",
@@ -518,7 +494,6 @@
   "philioxaxiomaddons.fun.cup_width": "Cup Width",
   "philioxaxiomaddons.fun.handles": "Handles",
   "philioxaxiomaddons.fun.hollow_cup": "Open Cup",
-
   "philioxaxiomaddons.tool.ruins": "Ruin Generator",
   "philioxaxiomaddons.history.ruins": "Turned into a ruin",
   "philioxaxiomaddons.ruins.decay": "Decay (overall strength)",
@@ -534,7 +509,6 @@
   "philioxaxiomaddons.ruins.too_large": "The selection is too large (more than 2 million blocks).",
   "philioxaxiomaddons.ruins.apply": "Make it a Ruin",
   "philioxaxiomaddons.ruins.hint": "Select the build first. The preview shows the ruin in the world, Enter or the button applies it, Ctrl+Z undoes it.",
-
   "philioxaxiomaddons.shape.groin_vault": "Groin Vault",
   "philioxaxiomaddons.shape.flying_buttress": "Flying Buttress",
   "philioxaxiomaddons.shape.pagoda_roof": "Pagoda Roof",
@@ -1353,7 +1327,6 @@
   "philioxaxiomaddons.rainbow.reverse": "Reverse colours",
   "philioxaxiomaddons.rainbow.clouds": "Clouds",
   "philioxaxiomaddons.rainbow.cloud_size": "Cloud size",
-
   "philioxaxiomaddons.tool.road": "Roads and Paths",
   "philioxaxiomaddons.history.road": "Built road",
   "philioxaxiomaddons.road.style": "Style",
@@ -1596,7 +1569,6 @@
   "philioxaxiomaddons.gradient.direction.curve": "Along a curve",
   "philioxaxiomaddons.gradient.curve_hint": "Right click points for the curve: the gradient runs from the first point to the last. Delete removes the last point, Escape clears them.",
   "philioxaxiomaddons.gradient.curve_clear": "Clear curve",
-
   "philioxaxiomaddons.brush_tip.spray": "Spray",
   "philioxaxiomaddons.brush_tip.splatter": "Splatter",
   "philioxaxiomaddons.brush_tip.soft_edge": "Soft edge",
@@ -1626,7 +1598,6 @@
   "philioxaxiomaddons.brush_tip.length": "Length",
   "philioxaxiomaddons.brush_tip.cube_size": "Cube size",
   "philioxaxiomaddons.brush_tip.variant": "Variant",
-
   "philioxaxiomaddons.dice.roll": "Roll",
   "philioxaxiomaddons.dice.back": "Back",
   "philioxaxiomaddons.dice.roll_tooltip": "Pick a new random variant",
@@ -2032,15 +2003,13 @@
   "philioxaxiomaddons.dunes.half_steps": "Half steps with slabs",
   "philioxaxiomaddons.dunes.cover_ground": "Cover grass and dirt with sand",
   "philioxaxiomaddons.dunes.plants": "Dry plants between the dunes",
-  "philioxaxiomaddons.dunes.hint": "Select the area. The bottom of the selection is the ground, the top the highest crest. The wind comes from the direction set above, the slip faces lie on the lee side.",
+  "philioxaxiomaddons.dunes.hint": "The dunes rise from the height where you start the stroke. Strokes next to each other join up, painting over a dune again does not pile it higher.",
   "philioxaxiomaddons.tool.oasis": "Oasis",
   "philioxaxiomaddons.history.oasis": "Built an oasis",
   "philioxaxiomaddons.oasis.pond": "Pond size",
   "philioxaxiomaddons.oasis.depth": "Pond depth",
-  "philioxaxiomaddons.oasis.shape": "Irregular outline",
   "philioxaxiomaddons.oasis.green": "Green ring width",
   "philioxaxiomaddons.oasis.palms": "Palms",
-  "philioxaxiomaddons.oasis.palm_count": "Number of palms",
   "philioxaxiomaddons.oasis.palm_height": "Palm height",
   "philioxaxiomaddons.oasis.wood": "Palm wood",
   "philioxaxiomaddons.oasis.wood.jungle": "Jungle",
@@ -2051,7 +2020,7 @@
   "philioxaxiomaddons.oasis.plant_amount": "Amount of plants",
   "philioxaxiomaddons.oasis.lily_pads": "Lily pads",
   "philioxaxiomaddons.oasis.fireflies": "Firefly bushes",
-  "philioxaxiomaddons.oasis.hint": "Select the area of the oasis with some room above the ground. The water level is the ground in the middle of the selection.",
+  "philioxaxiomaddons.oasis.hint": "The middle of the stroke becomes water, a click makes a round pond, a long stroke a winding one. The water level is the ground where you start. Plants and palms grow when you let go.",
   "philioxaxiomaddons.tool.desert_plants": "Cacti and Desert Plants",
   "philioxaxiomaddons.history.desert_plants": "Planted desert plants",
   "philioxaxiomaddons.desert_plants.kind.saguaro": "Saguaros",
@@ -2071,10 +2040,9 @@
   "philioxaxiomaddons.desert_plants.material.moss": "Moss block",
   "philioxaxiomaddons.desert_plants.flowers": "Cactus flowers",
   "philioxaxiomaddons.desert_plants.only_sand": "Only on sand, sandstone and terracotta",
-  "philioxaxiomaddons.desert_plants.hint": "Select the area. The plants grow on the highest ground in every column of the selection.",
+  "philioxaxiomaddons.desert_plants.hint": "Paint over the ground. Big plants keep their distance, also from cacti painted before.",
   "philioxaxiomaddons.tool.desert_rocks": "Desert Rocks",
   "philioxaxiomaddons.history.desert_rocks": "Built desert rock",
-  "philioxaxiomaddons.desert_rocks.form": "Formation",
   "philioxaxiomaddons.desert_rocks.form.arch": "Natural arch",
   "philioxaxiomaddons.desert_rocks.form.mushroom": "Mushroom rock",
   "philioxaxiomaddons.desert_rocks.form.balanced": "Balanced rock",
@@ -2085,18 +2053,13 @@
   "philioxaxiomaddons.desert_rocks.palette.red_rock": "Red rock",
   "philioxaxiomaddons.desert_rocks.palette.badlands": "Badlands",
   "philioxaxiomaddons.desert_rocks.palette.pale": "Pale rock",
-  "philioxaxiomaddons.desert_rocks.hole": "Opening size",
-  "philioxaxiomaddons.desert_rocks.cap": "Cap width",
-  "philioxaxiomaddons.desert_rocks.boulder": "Boulder size",
-  "philioxaxiomaddons.desert_rocks.wind": "Wind direction",
-  "philioxaxiomaddons.desert_rocks.spacing": "Distance between ridges",
+  "philioxaxiomaddons.desert_rocks.hole": "Opening, cap and boulder size",
+  "philioxaxiomaddons.desert_rocks.wind": "Wind direction (arches and yardangs)",
   "philioxaxiomaddons.desert_rocks.thickness": "Thickness",
-  "philioxaxiomaddons.desert_rocks.steepness": "Steepness",
-  "philioxaxiomaddons.desert_rocks.length": "Ridge length",
   "philioxaxiomaddons.desert_rocks.rough": "Roughness",
   "philioxaxiomaddons.desert_rocks.band_height": "Layer height",
   "philioxaxiomaddons.desert_rocks.sand_foot": "Sand piled at the foot",
-  "philioxaxiomaddons.desert_rocks.hint": "Select the area. The bottom of the selection is the ground, the top the highest rock. Arches run along the longer side.",
+  "philioxaxiomaddons.desert_rocks.hint": "Paint over the ground. Every formation gets its own height between the smallest and largest, and they keep their distance.",
   "philioxaxiomaddons.tool.desert_ruins": "Desert Buildings",
   "philioxaxiomaddons.history.desert_ruins": "Built a desert building",
   "philioxaxiomaddons.desert_ruins.building": "Building",
@@ -2115,5 +2078,18 @@
   "philioxaxiomaddons.desert_ruins.entrance": "Stairway or entrance",
   "philioxaxiomaddons.desert_ruins.decay": "Weathering",
   "philioxaxiomaddons.desert_ruins.burial": "Buried in sand",
-  "philioxaxiomaddons.desert_ruins.hint": "Select the area. The bottom of the selection is the ground, the top the highest point. A long selection makes a row of obelisks."
+  "philioxaxiomaddons.desert_ruins.hint": "Select the area. The bottom of the selection is the ground, the top the highest point. A long selection makes a row of obelisks.",
+  "philioxaxiomaddons.brush.radius": "Brush radius",
+  "philioxaxiomaddons.brush.soft_edge": "Soft edge",
+  "philioxaxiomaddons.brush.hint": "Hold right click and drag to paint. Releasing applies the stroke as one undo step, Escape cancels it.",
+  "philioxaxiomaddons.dunes.height": "Dune height",
+  "philioxaxiomaddons.dunes.section.shape": "Dunes",
+  "philioxaxiomaddons.oasis.palm_amount": "Amount of palms",
+  "philioxaxiomaddons.desert_plants.kinds": "Plants",
+  "philioxaxiomaddons.desert_rocks.amount": "Amount",
+  "philioxaxiomaddons.desert_rocks.min_height": "Smallest height",
+  "philioxaxiomaddons.desert_rocks.max_height": "Largest height",
+  "philioxaxiomaddons.desert_rocks.forms": "Formations",
+  "philioxaxiomaddons.desert_rocks.look": "Look",
+  "philioxaxiomaddons.desert_rocks.form.hoodoo": "Hoodoo pillars"
 }

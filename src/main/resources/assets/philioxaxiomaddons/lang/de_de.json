@@ -4,7 +4,6 @@
   "philioxaxiomaddons.shape.boat": "Boot",
   "philioxaxiomaddons.shape.roof": "Dach",
   "philioxaxiomaddons.shape.arch": "Torbogen",
-
   "philioxaxiomaddons.star.points": "Zacken",
   "philioxaxiomaddons.star.inner_radius": "Innenradius",
   "philioxaxiomaddons.star.style": "Stil",
@@ -15,9 +14,7 @@
   "philioxaxiomaddons.star.orientation": "Ausrichtung",
   "philioxaxiomaddons.star.orientation.standing": "Stehend",
   "philioxaxiomaddons.star.orientation.lying": "Liegend",
-
   "philioxaxiomaddons.egg.pointiness": "Spitze",
-
   "philioxaxiomaddons.boat.mode": "Modus",
   "philioxaxiomaddons.boat.mode.hull": "Rumpf",
   "philioxaxiomaddons.boat.mode.frame": "Gerüst (Kiel und Spanten)",
@@ -50,7 +47,6 @@
   "philioxaxiomaddons.boat.story_height": "Stockwerkhöhe (Blöcke)",
   "philioxaxiomaddons.boat.windows": "Fenster",
   "philioxaxiomaddons.boat.hint.ship": "Bug bei +X. Rumpf, Kastelle und Takelage nutzen den aktiven Block, Masten und Segel sind immer massiv. Mit Hohl bekommen Rumpf und Kastelle Räume innen.",
-
   "philioxaxiomaddons.roof.type": "Typ",
   "philioxaxiomaddons.roof.type.gable": "Satteldach",
   "philioxaxiomaddons.roof.type.hip": "Walmdach",
@@ -58,7 +54,6 @@
   "philioxaxiomaddons.roof.type.barrel": "Tonnendach",
   "philioxaxiomaddons.roof.open_bottom": "Unten offen (bei Hohl)",
   "philioxaxiomaddons.roof.hint": "First entlang X, Dachflächen Richtung Z. Breite Z und Höhe Y bestimmen die Neigung.",
-
   "philioxaxiomaddons.arch.form": "Form",
   "philioxaxiomaddons.arch.form.round": "Rund",
   "philioxaxiomaddons.arch.form.pointed": "Spitz",
@@ -68,7 +63,6 @@
   "philioxaxiomaddons.arch.thickness": "Dicke (Blöcke)",
   "philioxaxiomaddons.arch.rise": "Bogenhöhe",
   "philioxaxiomaddons.arch.hint": "Breite X, Höhe Y, Tiefe Z. Die Öffnung ist unten.",
-
   "philioxaxiomaddons.shape.tornado": "Tornado",
   "philioxaxiomaddons.shape.skull": "Totenkopf",
   "philioxaxiomaddons.shape.heart": "Herz",
@@ -76,7 +70,6 @@
   "philioxaxiomaddons.shape.crystal": "Kristall",
   "philioxaxiomaddons.shape.onion_dome": "Zwiebelkuppel",
   "philioxaxiomaddons.shape.helix": "Wendeltreppe",
-
   "philioxaxiomaddons.tornado.bottom": "Breite unten",
   "philioxaxiomaddons.tornado.curve": "Trichterform",
   "philioxaxiomaddons.tornado.sway": "Schwanken",
@@ -100,18 +93,15 @@
   "philioxaxiomaddons.helix.inner": "Innenradius",
   "philioxaxiomaddons.helix.thickness": "Stufendicke (Blöcke)",
   "philioxaxiomaddons.helix.pillar": "Mittelsäule",
-
   "philioxaxiomaddons.tool.tree": "Baum Generator",
   "philioxaxiomaddons.tool.bridge": "Brücke",
   "philioxaxiomaddons.tool.weathering": "Verwitterung",
   "philioxaxiomaddons.tool.gradient_fill": "Farbverlauf Füllung",
   "philioxaxiomaddons.tool.colour_palette": "Farbpalette",
-
   "philioxaxiomaddons.history.tree": "Baum gesetzt",
   "philioxaxiomaddons.history.bridge": "Brücke gebaut",
   "philioxaxiomaddons.history.weathering": "Verwittert",
   "philioxaxiomaddons.history.gradient": "Farbverlauf gefüllt",
-
   "philioxaxiomaddons.tree.type": "Baumart",
   "philioxaxiomaddons.tree.type.oak": "Eiche (rund)",
   "philioxaxiomaddons.tree.type.spruce": "Fichte (Kegel)",
@@ -139,7 +129,6 @@
   "philioxaxiomaddons.tree.new_seed_each": "Jeder Baum anders",
   "philioxaxiomaddons.tree.reroll": "Neu würfeln",
   "philioxaxiomaddons.tree.hint": "Rechtsklick setzt den Baum an der Vorschau. Rückgängig mit Strg+Z.",
-
   "philioxaxiomaddons.bridge.style": "Form",
   "philioxaxiomaddons.bridge.style.arch": "Bogenbrücke",
   "philioxaxiomaddons.bridge.style.suspension": "Hängebrücke",
@@ -162,7 +151,6 @@
   "philioxaxiomaddons.bridge.hint.start": "Rechtsklick auf den Startpunkt. Der Boden nutzt deinen aktiven Block.",
   "philioxaxiomaddons.bridge.hint.end": "Rechtsklick auf den Endpunkt.",
   "philioxaxiomaddons.bridge.hint.place": "Enter baut die Brücke, Esc bricht ab, Rechtsklick startet neu.",
-
   "philioxaxiomaddons.weathering.mode": "Modus",
   "philioxaxiomaddons.weathering.mode.curated": "Echte Varianten (rissig, bemoost)",
   "philioxaxiomaddons.weathering.mode.colour": "Ähnliche Farben",
@@ -171,7 +159,6 @@
   "philioxaxiomaddons.weathering.strength": "Stärke",
   "philioxaxiomaddons.weathering.variety": "Farbvielfalt",
   "philioxaxiomaddons.weathering.hint": "Rechtsklick gedrückt halten und über Blöcke malen. Beim Loslassen wird übernommen.",
-
   "philioxaxiomaddons.gradient.block_a": "Von",
   "philioxaxiomaddons.gradient.block_b": "Bis",
   "philioxaxiomaddons.gradient.pick_hint": "Klick auf einen Block übernimmt deinen aktiven Block.",
@@ -202,7 +189,6 @@
   "philioxaxiomaddons.gradient.refresh": "Neu berechnen",
   "philioxaxiomaddons.gradient.no_selection": "Wähle zuerst einen Bereich mit einem Auswahl Tool aus.",
   "philioxaxiomaddons.gradient.too_large": "Die Auswahl ist zu groß (mehr als 4 Millionen Blöcke).",
-
   "philioxaxiomaddons.palette.matching": "Passende Blöcke",
   "philioxaxiomaddons.palette.matching_for": "Ähnlich wie: %s",
   "philioxaxiomaddons.palette.use_active": "Aktiven Block verwenden",
@@ -211,14 +197,12 @@
   "philioxaxiomaddons.palette.only_full": "Nur volle Blöcke",
   "philioxaxiomaddons.palette.no_colour": "Für diesen Block gibt es keine Farbdaten.",
   "philioxaxiomaddons.palette.hint": "Klick auf einen Block macht ihn zum aktiven Block. Rechtsklick in der Welt zeigt passende Blöcke zu dem Block.",
-
   "philioxaxiomaddons.filter.title": "Block Filter",
   "philioxaxiomaddons.filter.exclude_custom": "Server Custom Blöcke ausschließen (Nexo, ItemsAdder, Oraxen)",
   "philioxaxiomaddons.filter.add_active": "Aktiven Block blacklisten",
   "philioxaxiomaddons.filter.empty": "Die Blacklist ist leer. Mach einen Block zum aktiven Block und drück den Button oben.",
   "philioxaxiomaddons.filter.remove_hint": "Geblacklistete Blöcke, Klick entfernt einen:",
   "philioxaxiomaddons.filter.clear": "Blacklist leeren",
-
   "philioxaxiomaddons.skull.eye_spacing": "Augenabstand",
   "philioxaxiomaddons.skull.eye_depth": "Augentiefe",
   "philioxaxiomaddons.skull.nose_size": "Nasengröße",
@@ -238,7 +222,6 @@
   "philioxaxiomaddons.skull.dent_size": "Dellengröße",
   "philioxaxiomaddons.skull.dent_depth": "Dellentiefe",
   "philioxaxiomaddons.skull.seed": "Variante",
-
   "philioxaxiomaddons.shape.greek_column": "Griechische Säule",
   "philioxaxiomaddons.shape.vase": "Vase",
   "philioxaxiomaddons.shape.bell": "Glocke",
@@ -254,7 +237,6 @@
   "philioxaxiomaddons.shape.lightning": "Blitz",
   "philioxaxiomaddons.shape.torus_knot": "Knoten",
   "philioxaxiomaddons.shape.dna": "DNA Doppelhelix",
-
   "philioxaxiomaddons.pack.hollow_hint": "Tipp: Hohl aktivieren, oben bleibt es offen.",
   "philioxaxiomaddons.pack.flutes": "Kanneluren",
   "philioxaxiomaddons.pack.flute_depth": "Rillentiefe",
@@ -296,7 +278,6 @@
   "philioxaxiomaddons.pack.knot_hint": "P 2 und Q 3 ist der klassische Kleeblattknoten. P und Q sollten keinen gemeinsamen Teiler haben.",
   "philioxaxiomaddons.pack.strand": "Strangdicke",
   "philioxaxiomaddons.pack.rung_spacing": "Sprossenabstand (0 = keine)",
-
   "philioxaxiomaddons.tool.wave": "Meereswelle",
   "philioxaxiomaddons.history.wave": "Welle gesetzt",
   "philioxaxiomaddons.wave.type": "Wellenart",
@@ -336,7 +317,6 @@
   "philioxaxiomaddons.wave.face_camera": "Front zeigt zu mir",
   "philioxaxiomaddons.wave.angle": "Winkel",
   "philioxaxiomaddons.wave.hint": "Die Vorschau folgt der Maus, Rechtsklick setzt die Welle. Rückgängig mit Strg+Z.",
-
   "philioxaxiomaddons.tool.ocean_painter": "Meer Painter",
   "philioxaxiomaddons.history.ocean": "Meer gemalt",
   "philioxaxiomaddons.ocean.brush_radius": "Pinselradius",
@@ -355,7 +335,6 @@
   "philioxaxiomaddons.ocean.shore_foam": "Uferschaum Breite",
   "philioxaxiomaddons.ocean.face_camera": "Wellen rollen auf mich zu",
   "philioxaxiomaddons.ocean.hint": "Rechtsklick gedrückt halten und das Meer malen. Beim Loslassen wird das Ufer berechnet und alles gesetzt. Esc bricht ab, Strg+Z macht rückgängig.",
-
   "philioxaxiomaddons.tool.block_display": "Block Displays",
   "philioxaxiomaddons.history.block_display": "In Block Displays umgewandelt",
   "philioxaxiomaddons.display.only_visible": "Nur sichtbare Blöcke (überspringt verdeckte Blöcke innen)",
@@ -368,7 +347,6 @@
   "philioxaxiomaddons.display.progress": "Spawne: %s von %s",
   "philioxaxiomaddons.display.delete_last": "Letzte Umwandlung löschen (%s Displays)",
   "philioxaxiomaddons.display.hint": "Zuerst einen Bereich auswählen. Enter oder der Button wandelt ihn um. Entfernte Blöcke kommen mit Strg+Z zurück, die Displays löscht der Button oben. Alle Displays bekommen den Tag %s.",
-
   "philioxaxiomaddons.tool.ship": "Schiff Generator",
   "philioxaxiomaddons.history.ship": "Schiff gesetzt",
   "philioxaxiomaddons.ship.wood": "Holz",
@@ -414,7 +392,6 @@
   "philioxaxiomaddons.ship.bowsprit": "Bugspriet Länge",
   "philioxaxiomaddons.ship.lanterns": "Laternen",
   "philioxaxiomaddons.ship.hint": "Die Vorschau folgt der Maus, Rechtsklick setzt das Schiff. Klick auf die Wasseroberfläche, das Schiff schwimmt mit seinem Tiefgang darin. Rückgängig mit Strg+Z.",
-
   "philioxaxiomaddons.smoothing": "Treppen und Stufen an den Kanten (Philiox)",
   "philioxaxiomaddons.smoothing.no_variants": "Der aktive Block hat keine Treppen oder Stufen, die Form bleibt aus vollen Blöcken.",
   "philioxaxiomaddons.filter.axiom": "Auch für Axiom (Autoshade und andere Farbfunktionen)",
@@ -451,7 +428,6 @@
   "philioxaxiomaddons.pack.brim_thickness": "Krempendicke (Blöcke)",
   "philioxaxiomaddons.pack.band_height": "Bandhöhe",
   "philioxaxiomaddons.pack.hat_hint": "Tipp: Die Teile nacheinander an derselben Stelle mit verschiedenen Blöcken bauen, z.B. die Mütze aus roter und den Rand aus weißer Wolle. Die Spitze zeigt Richtung +X.",
-
   "philioxaxiomaddons.shape.snowman": "Schneemann",
   "philioxaxiomaddons.shape.gift": "Geschenk",
   "philioxaxiomaddons.shape.candy_cane": "Zuckerstange",
@@ -518,7 +494,6 @@
   "philioxaxiomaddons.fun.cup_width": "Becherbreite",
   "philioxaxiomaddons.fun.handles": "Henkel",
   "philioxaxiomaddons.fun.hollow_cup": "Offener Becher",
-
   "philioxaxiomaddons.tool.ruins": "Ruinen Generator",
   "philioxaxiomaddons.history.ruins": "Zur Ruine gemacht",
   "philioxaxiomaddons.ruins.decay": "Verfall (Gesamtstärke)",
@@ -534,7 +509,6 @@
   "philioxaxiomaddons.ruins.too_large": "Die Auswahl ist zu groß (mehr als 2 Millionen Blöcke).",
   "philioxaxiomaddons.ruins.apply": "Zur Ruine machen",
   "philioxaxiomaddons.ruins.hint": "Zuerst den Build auswählen. Die Vorschau zeigt die Ruine direkt in der Welt, Enter oder der Button übernimmt sie, Strg+Z macht es rückgängig.",
-
   "philioxaxiomaddons.shape.groin_vault": "Kreuzgewölbe",
   "philioxaxiomaddons.shape.flying_buttress": "Strebebogen",
   "philioxaxiomaddons.shape.pagoda_roof": "Pagodendach",
@@ -1353,7 +1327,6 @@
   "philioxaxiomaddons.rainbow.reverse": "Farben umdrehen",
   "philioxaxiomaddons.rainbow.clouds": "Wolken",
   "philioxaxiomaddons.rainbow.cloud_size": "Wolkengröße",
-
   "philioxaxiomaddons.tool.road": "Straßen und Wege",
   "philioxaxiomaddons.history.road": "Straße gebaut",
   "philioxaxiomaddons.road.style": "Stil",
@@ -1596,7 +1569,6 @@
   "philioxaxiomaddons.gradient.direction.curve": "Entlang einer Kurve",
   "philioxaxiomaddons.gradient.curve_hint": "Rechtsklick setzt Punkte für die Kurve: der Verlauf geht vom ersten zum letzten Punkt. Entf entfernt den letzten Punkt, Escape löscht alle.",
   "philioxaxiomaddons.gradient.curve_clear": "Kurve löschen",
-
   "philioxaxiomaddons.brush_tip.spray": "Sprühdose",
   "philioxaxiomaddons.brush_tip.splatter": "Spritzer",
   "philioxaxiomaddons.brush_tip.soft_edge": "Weicher Rand",
@@ -1626,7 +1598,6 @@
   "philioxaxiomaddons.brush_tip.length": "Länge",
   "philioxaxiomaddons.brush_tip.cube_size": "Würfelgröße",
   "philioxaxiomaddons.brush_tip.variant": "Variante",
-
   "philioxaxiomaddons.dice.roll": "Würfeln",
   "philioxaxiomaddons.dice.back": "Zurück",
   "philioxaxiomaddons.dice.roll_tooltip": "Eine neue zufällige Variante wählen",
@@ -2032,15 +2003,13 @@
   "philioxaxiomaddons.dunes.half_steps": "Halbe Stufen mit Stufenblöcken",
   "philioxaxiomaddons.dunes.cover_ground": "Gras und Erde mit Sand bedecken",
   "philioxaxiomaddons.dunes.plants": "Trockene Pflanzen zwischen den Dünen",
-  "philioxaxiomaddons.dunes.hint": "Wähle den Bereich aus. Der Boden der Auswahl ist der Grund, die Oberseite der höchste Kamm. Der Wind kommt aus der eingestellten Richtung, die steilen Seiten liegen im Windschatten.",
+  "philioxaxiomaddons.dunes.hint": "Die Dünen wachsen ab der Höhe, an der du den Strich beginnst. Striche nebeneinander gehen ineinander über, nochmal über eine Düne malen türmt sie nicht höher.",
   "philioxaxiomaddons.tool.oasis": "Oase",
   "philioxaxiomaddons.history.oasis": "Oase gebaut",
   "philioxaxiomaddons.oasis.pond": "Größe des Teichs",
   "philioxaxiomaddons.oasis.depth": "Tiefe des Teichs",
-  "philioxaxiomaddons.oasis.shape": "Unregelmäßiger Rand",
   "philioxaxiomaddons.oasis.green": "Breite des grünen Rings",
   "philioxaxiomaddons.oasis.palms": "Palmen",
-  "philioxaxiomaddons.oasis.palm_count": "Anzahl Palmen",
   "philioxaxiomaddons.oasis.palm_height": "Palmenhöhe",
   "philioxaxiomaddons.oasis.wood": "Palmenholz",
   "philioxaxiomaddons.oasis.wood.jungle": "Tropenholz",
@@ -2051,7 +2020,7 @@
   "philioxaxiomaddons.oasis.plant_amount": "Menge der Pflanzen",
   "philioxaxiomaddons.oasis.lily_pads": "Seerosenblätter",
   "philioxaxiomaddons.oasis.fireflies": "Glühwürmchenbüsche",
-  "philioxaxiomaddons.oasis.hint": "Wähle den Bereich der Oase mit etwas Platz über dem Boden aus. Der Wasserspiegel ist der Boden in der Mitte der Auswahl.",
+  "philioxaxiomaddons.oasis.hint": "Die Mitte des Strichs wird Wasser, ein Klick ergibt einen runden Teich, ein langer Strich einen gewundenen. Der Wasserspiegel ist der Boden, an dem du anfängst. Pflanzen und Palmen wachsen beim Loslassen.",
   "philioxaxiomaddons.tool.desert_plants": "Kakteen und Wüstenpflanzen",
   "philioxaxiomaddons.history.desert_plants": "Wüstenpflanzen gesetzt",
   "philioxaxiomaddons.desert_plants.kind.saguaro": "Saguaros",
@@ -2071,10 +2040,9 @@
   "philioxaxiomaddons.desert_plants.material.moss": "Moosblock",
   "philioxaxiomaddons.desert_plants.flowers": "Kaktusblüten",
   "philioxaxiomaddons.desert_plants.only_sand": "Nur auf Sand, Sandstein und Keramik",
-  "philioxaxiomaddons.desert_plants.hint": "Wähle den Bereich aus. Die Pflanzen wachsen auf dem höchsten Boden in jeder Spalte der Auswahl.",
+  "philioxaxiomaddons.desert_plants.hint": "Male über den Boden. Große Pflanzen halten Abstand, auch zu vorher gemalten Kakteen.",
   "philioxaxiomaddons.tool.desert_rocks": "Wüstenfelsen",
   "philioxaxiomaddons.history.desert_rocks": "Wüstenfelsen gebaut",
-  "philioxaxiomaddons.desert_rocks.form": "Formation",
   "philioxaxiomaddons.desert_rocks.form.arch": "Felsbogen",
   "philioxaxiomaddons.desert_rocks.form.mushroom": "Pilzfelsen",
   "philioxaxiomaddons.desert_rocks.form.balanced": "Balancierender Fels",
@@ -2085,18 +2053,13 @@
   "philioxaxiomaddons.desert_rocks.palette.red_rock": "Roter Fels",
   "philioxaxiomaddons.desert_rocks.palette.badlands": "Badlands",
   "philioxaxiomaddons.desert_rocks.palette.pale": "Heller Fels",
-  "philioxaxiomaddons.desert_rocks.hole": "Größe der Öffnung",
-  "philioxaxiomaddons.desert_rocks.cap": "Breite des Huts",
-  "philioxaxiomaddons.desert_rocks.boulder": "Größe des Felsbrockens",
-  "philioxaxiomaddons.desert_rocks.wind": "Windrichtung",
-  "philioxaxiomaddons.desert_rocks.spacing": "Abstand der Rücken",
+  "philioxaxiomaddons.desert_rocks.hole": "Größe von Öffnung, Hut und Brocken",
+  "philioxaxiomaddons.desert_rocks.wind": "Windrichtung (Bögen und Yardangs)",
   "philioxaxiomaddons.desert_rocks.thickness": "Dicke",
-  "philioxaxiomaddons.desert_rocks.steepness": "Steilheit",
-  "philioxaxiomaddons.desert_rocks.length": "Länge der Rücken",
   "philioxaxiomaddons.desert_rocks.rough": "Rauheit",
   "philioxaxiomaddons.desert_rocks.band_height": "Schichthöhe",
   "philioxaxiomaddons.desert_rocks.sand_foot": "Sand am Fuß angeweht",
-  "philioxaxiomaddons.desert_rocks.hint": "Wähle den Bereich aus. Der Boden der Auswahl ist der Grund, die Oberseite der höchste Fels. Bögen verlaufen entlang der längeren Seite.",
+  "philioxaxiomaddons.desert_rocks.hint": "Male über den Boden. Jede Formation bekommt eine eigene Höhe zwischen der kleinsten und größten, und sie halten Abstand.",
   "philioxaxiomaddons.tool.desert_ruins": "Wüstenbauten",
   "philioxaxiomaddons.history.desert_ruins": "Wüstenbau gebaut",
   "philioxaxiomaddons.desert_ruins.building": "Bauwerk",
@@ -2115,5 +2078,18 @@
   "philioxaxiomaddons.desert_ruins.entrance": "Treppe oder Eingang",
   "philioxaxiomaddons.desert_ruins.decay": "Verwitterung",
   "philioxaxiomaddons.desert_ruins.burial": "Im Sand begraben",
-  "philioxaxiomaddons.desert_ruins.hint": "Wähle den Bereich aus. Der Boden der Auswahl ist der Grund, die Oberseite der höchste Punkt. Eine lange Auswahl ergibt eine Reihe Obelisken."
+  "philioxaxiomaddons.desert_ruins.hint": "Wähle den Bereich aus. Der Boden der Auswahl ist der Grund, die Oberseite der höchste Punkt. Eine lange Auswahl ergibt eine Reihe Obelisken.",
+  "philioxaxiomaddons.brush.radius": "Pinselradius",
+  "philioxaxiomaddons.brush.soft_edge": "Weiche Kante",
+  "philioxaxiomaddons.brush.hint": "Rechtsklick halten und ziehen zum Malen. Loslassen übernimmt den Strich als einen Rückgängig Schritt, Escape bricht ab.",
+  "philioxaxiomaddons.dunes.height": "Dünenhöhe",
+  "philioxaxiomaddons.dunes.section.shape": "Dünen",
+  "philioxaxiomaddons.oasis.palm_amount": "Menge der Palmen",
+  "philioxaxiomaddons.desert_plants.kinds": "Pflanzen",
+  "philioxaxiomaddons.desert_rocks.amount": "Menge",
+  "philioxaxiomaddons.desert_rocks.min_height": "Kleinste Höhe",
+  "philioxaxiomaddons.desert_rocks.max_height": "Größte Höhe",
+  "philioxaxiomaddons.desert_rocks.forms": "Formationen",
+  "philioxaxiomaddons.desert_rocks.look": "Aussehen",
+  "philioxaxiomaddons.desert_rocks.form.hoodoo": "Hoodoo Säulen"
 }

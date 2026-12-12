@@ -1,9 +1,7 @@
 package dev.philiox.axiomaddons.tools;
 
-import com.moulberry.axiom.clipboard.SelectionBuffer;
 import com.moulberry.axiom.editor.ImGuiHelper;
 import com.moulberry.axiom.render.regions.ChunkedBlockRegion;
-import dev.philiox.axiomaddons.Dice;
 import imgui.moulberry92.ImGui;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,11 +16,11 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Scatters desert plants on the ground in the selection: tall saguaros with arms, barrel cacti and prickly pears with
- * flowers, Joshua trees, bleached dead trees, dry shrubs, tumbleweeds and old bones half buried in the sand. Every
- * kind can be switched on or off, big plants keep their distance from each other.
+ * Paints desert plants on the ground: tall saguaros with arms, barrel cacti and prickly pears with flowers, Joshua
+ * trees, bleached dead trees, dry shrubs, tumbleweeds and old bones half buried in the sand. Every kind can be
+ * switched on or off, big plants keep their distance from each other and from cacti already standing there.
  */
-public class DesertPlantTool extends SelectionEditTool {
+public class DesertPlantTool extends PaintBrushTool {
 
     private static final String[] KIND_KEYS = {"saguaro", "barrel", "prickly_pear", "joshua", "dead_tree", "shrubs",
         "tumbleweed", "bones"};
@@ -48,7 +46,8 @@ public class DesertPlantTool extends SelectionEditTool {
     private final int[] material = {0};
     private boolean flowers = true;
     private boolean onlySand = true;
-    private final int[] variant = {1};
+
+    private final List<int[]> placed = new ArrayList<>();
 
     @Override
     protected String id() {
@@ -71,76 +70,92 @@ public class DesertPlantTool extends SelectionEditTool {
     }
 
     @Override
-    protected void build(Canvas canvas, SelectionBuffer selection, BlockPos min, BlockPos max) {
+    protected void startStroke() {
+        this.placed.clear();
+    }
+
+    @Override
+    protected void touchColumn(Canvas canvas, int x, int z, double rel) {
         double total = 0;
         for (int i = 0; i < KIND_KEYS.length; i++) {
             if (this.kinds[i]) {
                 total += WEIGHTS[i];
             }
         }
-        if (total <= 0) {
+        // Thinner towards the edge of the brush, so strokes blend
+        double edge = 1 - rel * 0.5;
+        if (total <= 0 || this.random.nextDouble() >= this.density[0] * this.density[0] * 0.06 * edge) {
             return;
         }
-        Random random = new Random(this.variant[0] * 4241L + 5);
-        int sizeX = max.getX() - min.getX() + 1;
-        int sizeZ = max.getZ() - min.getZ() + 1;
-        int range = max.getY() - min.getY();
-        int count = (int) Math.ceil(sizeX * sizeZ * this.density[0] * this.density[0] * 0.06);
-        List<int[]> placed = new ArrayList<>();
-        for (int n = 0; n < count; n++) {
-            int x = min.getX() + random.nextInt(sizeX);
-            int z = min.getZ() + random.nextInt(sizeZ);
-            double pick = random.nextDouble() * total;
-            int kind = 0;
-            for (int i = 0; i < KIND_KEYS.length; i++) {
-                if (!this.kinds[i]) {
-                    continue;
-                }
-                pick -= WEIGHTS[i];
-                if (pick <= 0) {
-                    kind = i;
-                    break;
-                }
-            }
-            int space = SPACING[kind];
-            boolean crowded = false;
-            for (int[] p : placed) {
-                int need = Math.max(space, p[2]);
-                if (Math.abs(p[0] - x) < need && Math.abs(p[1] - z) < need) {
-                    crowded = true;
-                    break;
-                }
-            }
-            if (crowded) {
+        Random random = this.random;
+        double pick = random.nextDouble() * total;
+        int kind = 0;
+        for (int i = 0; i < KIND_KEYS.length; i++) {
+            if (!this.kinds[i]) {
                 continue;
             }
-            int y = Build.ground(canvas, x, max.getY(), z, 0, range);
-            if (y == Integer.MIN_VALUE || !selection.contains(x, y + 1, z) || !canvas.free(x, y + 1, z)) {
-                continue;
+            pick -= WEIGHTS[i];
+            if (pick <= 0) {
+                kind = i;
+                break;
             }
-            BlockState ground = canvas.get(x, y, z);
-            if (this.onlySand && !desertGround(ground)) {
-                continue;
+        }
+        int space = SPACING[kind];
+        for (int[] p : this.placed) {
+            int need = Math.max(space, p[2]);
+            if (Math.abs(p[0] - x) < need && Math.abs(p[1] - z) < need) {
+                return;
             }
-            placed.add(new int[] {x, z, space});
-            Placer placer = new Placer(canvas, selection);
-            switch (kind) {
-                case SAGUARO -> this.saguaro(placer, x, y, z, random);
-                case BARREL -> this.barrel(placer, x, y, z, random);
-                case PRICKLY_PEAR -> this.pricklyPear(placer, x, y, z, random);
-                case JOSHUA -> this.joshua(placer, x, y, z, random);
-                case DEAD_TREE -> this.deadTree(placer, x, y, z, random);
-                case TUMBLEWEED -> this.tumbleweed(placer, x, y, z, random);
-                case BONES -> this.bones(placer, x, y, z, random);
-                default -> this.shrubs(placer, x, y, z, random);
+        }
+        int y = groundNear(canvas, x, this.brushY, z, Math.max(4, this.radius[0]), Math.max(8, this.radius[0] * 2));
+        if (y == Integer.MIN_VALUE || !canvas.free(x, y + 1, z)) {
+            return;
+        }
+        BlockState ground = canvas.get(x, y, z);
+        if (this.onlySand && !desertGround(ground)) {
+            return;
+        }
+        // Keep away from cacti and trees painted in an earlier stroke
+        if (space > 1 && crowdedInWorld(canvas, x, y, z, space - 1)) {
+            return;
+        }
+        this.placed.add(new int[] {x, z, space});
+        Placer placer = new Placer(canvas);
+        switch (kind) {
+            case SAGUARO -> this.saguaro(placer, x, y, z, random);
+            case BARREL -> this.barrel(placer, x, y, z, random);
+            case PRICKLY_PEAR -> this.pricklyPear(placer, x, y, z, random);
+            case JOSHUA -> this.joshua(placer, x, y, z, random);
+            case DEAD_TREE -> this.deadTree(placer, x, y, z, random);
+            case TUMBLEWEED -> this.tumbleweed(placer, x, y, z, random);
+            case BONES -> this.bones(placer, x, y, z, random);
+            default -> this.shrubs(placer, x, y, z, random);
+        }
+        // Cactus only grows on sand, so the ground under real cacti becomes sand
+        if ((kind == SAGUARO && this.material[0] == 0) || kind == BARREL || kind == PRICKLY_PEAR) {
+            if (!ground.is(Blocks.SAND) && !ground.is(Blocks.RED_SAND)) {
+                canvas.set(x, y, z, Blocks.SAND.defaultBlockState());
             }
-            // Cactus only grows on sand, so the ground under real cacti becomes sand
-            if ((kind == SAGUARO && this.material[0] == 0) || kind == BARREL || kind == PRICKLY_PEAR) {
-                if (!ground.is(Blocks.SAND) && !ground.is(Blocks.RED_SAND) && selection.contains(x, y, z)) {
-                    canvas.set(x, y, z, Blocks.SAND.defaultBlockState());
+        }
+    }
+
+    private static boolean crowdedInWorld(Canvas canvas, int x, int y, int z, int distance) {
+        for (int dx = -distance; dx <= distance; dx++) {
+            for (int dz = -distance; dz <= distance; dz++) {
+                BlockState above = canvas.get(x + dx, y + 1, z + dz);
+                BlockState higher = canvas.get(x + dx, y + 2, z + dz);
+                if (tall(above) || tall(higher)) {
+                    return true;
                 }
             }
         }
+        return false;
+    }
+
+    private static boolean tall(BlockState state) {
+        return state.is(Blocks.CACTUS) || state.is(Blocks.GREEN_TERRACOTTA) || state.is(Blocks.GREEN_CONCRETE)
+            || state.is(Blocks.SPRUCE_WOOD) || state.is(Blocks.MANGROVE_ROOTS) || state.is(Blocks.BONE_BLOCK)
+            || state.is(net.minecraft.tags.BlockTags.LOGS);
     }
 
     private static boolean desertGround(BlockState state) {
@@ -150,10 +165,10 @@ public class DesertPlantTool extends SelectionEditTool {
             || state.getBlock().getDescriptionId().endsWith("terracotta");
     }
 
-    /** Writes into the canvas, only into free blocks inside the selection. */
-    private record Placer(Canvas canvas, SelectionBuffer selection) {
+    /** Writes into the canvas, only into free blocks. */
+    private record Placer(Canvas canvas) {
         boolean set(int x, int y, int z, BlockState state) {
-            if (this.selection.contains(x, y, z) && this.canvas.free(x, y, z)) {
+            if (this.canvas.free(x, y, z)) {
                 this.canvas.set(x, y, z, state);
                 return true;
             }
@@ -162,9 +177,7 @@ public class DesertPlantTool extends SelectionEditTool {
 
         /** Sets even over solid blocks, for things half buried in the ground. */
         void force(int x, int y, int z, BlockState state) {
-            if (this.selection.contains(x, y, z)) {
-                this.canvas.set(x, y, z, state);
-            }
+            this.canvas.set(x, y, z, state);
         }
     }
 
@@ -368,35 +381,33 @@ public class DesertPlantTool extends SelectionEditTool {
     @Override
     public void displayImguiOptions() {
         ImGuiHelper.separatorWithText(this.name());
-        boolean changed = false;
+        this.radiusSlider();
+        ImGui.sliderFloat(t("desert_plants.density"), this.density, 0.02f, 1f, "%.2f");
+        ImGui.sliderFloat(t("desert_plants.size"), this.size, 0f, 1f, "%.2f");
+        ImGuiHelper.separatorWithText(t("desert_plants.kinds"));
         for (int i = 0; i < KIND_KEYS.length; i++) {
             if (ImGui.checkbox(t("desert_plants.kind." + KIND_KEYS[i]), this.kinds[i])) {
                 this.kinds[i] = !this.kinds[i];
-                changed = true;
             }
             if (i % 2 == 0 && i + 1 < KIND_KEYS.length) {
                 ImGui.sameLine(ImGui.getWindowSizeX() * 0.5f);
             }
         }
-        changed |= ImGui.sliderFloat(t("desert_plants.density"), this.density, 0.02f, 1f, "%.2f");
-        changed |= ImGui.sliderFloat(t("desert_plants.size"), this.size, 0f, 1f, "%.2f");
         if (this.kinds[SAGUARO]) {
-            changed |= TreeTool.combo("desert_plants.material", this.material, MATERIAL_KEYS, "desert_plants.material.");
+            TreeTool.combo("desert_plants.material", this.material, MATERIAL_KEYS, "desert_plants.material.");
         }
         if (ImGui.checkbox(t("desert_plants.flowers"), this.flowers)) {
             this.flowers = !this.flowers;
-            changed = true;
         }
         if (ImGui.checkbox(t("desert_plants.only_sand"), this.onlySand)) {
             this.onlySand = !this.onlySand;
-            changed = true;
         }
-        changed |= Dice.slider(t("weather.variant"), this.variant, 1, 99);
-        this.footer(changed, "desert_plants.hint");
+        this.brushHint("desert_plants.hint");
     }
 
     @Override
     public void writeSettings(CompoundTag tag) {
+        this.writeRadius(tag);
         for (int i = 0; i < KIND_KEYS.length; i++) {
             tag.putBoolean("Kind_" + KIND_KEYS[i], this.kinds[i]);
         }
@@ -405,12 +416,11 @@ public class DesertPlantTool extends SelectionEditTool {
         tag.putInt("Material", this.material[0]);
         tag.putBoolean("Flowers", this.flowers);
         tag.putBoolean("OnlySand", this.onlySand);
-        tag.putInt("Variant", this.variant[0]);
-        tag.putBoolean("LivePreview", this.livePreview);
     }
 
     @Override
     public void loadSettings(CompoundTag tag) {
+        this.readRadius(tag, 8);
         boolean[] defaults = {true, true, true, true, false, true, true, false};
         for (int i = 0; i < KIND_KEYS.length; i++) {
             this.kinds[i] = tag.getBooleanOr("Kind_" + KIND_KEYS[i], defaults[i]);
@@ -420,8 +430,5 @@ public class DesertPlantTool extends SelectionEditTool {
         this.material[0] = Math.clamp(tag.getIntOr("Material", 0), 0, MATERIAL_KEYS.length - 1);
         this.flowers = tag.getBooleanOr("Flowers", true);
         this.onlySand = tag.getBooleanOr("OnlySand", true);
-        this.variant[0] = Math.clamp(tag.getIntOr("Variant", 1), 1, 99);
-        this.livePreview = tag.getBooleanOr("LivePreview", true);
-        this.dirty = true;
     }
 }
