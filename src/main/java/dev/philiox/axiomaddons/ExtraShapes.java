@@ -470,6 +470,19 @@ public final class ExtraShapes {
         return index >= 0 && index < ShapePack.SHAPES.size() ? ShapePack.SHAPES.get(index) : null;
     }
 
+    /** True for the rock shapes, whose stones the Shape Painter can colour one by one. */
+    public static boolean isRock(int shape) {
+        return packShape(shape) instanceof ShapePack.PackShape pack && RockShapes.isRock(pack);
+    }
+
+    /**
+     * Gives a rock shape the colourful palette with new colours for the next definition. Returns what puts its
+     * settings back, or null when the shape is no rock.
+     */
+    public static @Nullable Runnable colourfulStones(int shape, long seed) {
+        return packShape(shape) instanceof ShapePack.PackShape pack ? RockShapes.colourfulOnce(pack, seed) : null;
+    }
+
     /** The definition of an addon shape at its default size, used to draw its picker icon. */
     static @Nullable ShapeDefinition previewDefinition(int shape, float[] size) {
         try {
