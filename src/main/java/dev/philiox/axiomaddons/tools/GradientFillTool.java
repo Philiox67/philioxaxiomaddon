@@ -149,8 +149,11 @@ public class GradientFillTool extends AddonTool {
     private final List<BlockState> blocks = new ArrayList<>(List.of(Blocks.WHITE_CONCRETE.defaultBlockState(),
         Blocks.BLACK_CONCRETE.defaultBlockState()));
     private final List<SelectBlockWidget> blockWidgets = new ArrayList<>();
-    private static final String[] SOURCE_KEYS = {"blocks", "hex"};
+    private static final String[] SOURCE_KEYS = {"blocks", "hex", "pattern"};
     private static final int SOURCE_HEX = 1;
+    /** Fixed blocks in a floor pattern, no colour transition. */
+    private static final int SOURCE_PATTERN = 2;
+    private final FloorPatternFill floorPattern = new FloorPatternFill();
     private final int[] source = {0};
     /** The colours of the hex mode as RGB from 0 to 1, at least two. */
     private final List<float[]> colours = new ArrayList<>(List.of(new float[] {1f, 0.35f, 0.1f}, new float[] {0.25f, 0.1f, 0.6f}));
@@ -290,6 +293,10 @@ public class GradientFillTool extends AddonTool {
         this.lastVolume = volume;
         if (volume > ToolLimits.maxVolume()) {
             this.tooLarge = true;
+            return;
+        }
+        if (this.source[0] == SOURCE_PATTERN) {
+            this.floorPattern.fill(this.preview, selection, level, min, max, this.onlyExisting);
             return;
         }
 
@@ -821,6 +828,18 @@ public class GradientFillTool extends AddonTool {
         if (TreeTool.combo("gradient.source", this.source, SOURCE_KEYS, "gradient.source.")) {
             this.dirty = true;
         }
+        if (this.source[0] == SOURCE_PATTERN) {
+            boolean changed = this.floorPattern.display();
+            if (ImGui.checkbox(t("gradient.only_existing"), this.onlyExisting)) {
+                this.onlyExisting = !this.onlyExisting;
+                changed = true;
+            }
+            if (changed) {
+                this.dirty = true;
+            }
+            this.footer();
+            return;
+        }
         if (this.source[0] == SOURCE_HEX) {
             this.displayColours();
         } else {
@@ -873,7 +892,11 @@ public class GradientFillTool extends AddonTool {
         if (changed) {
             this.dirty = true;
         }
+        this.footer();
+    }
 
+    /** Size warning, or the apply and refresh buttons. */
+    private void footer() {
         if (this.tooLarge) {
             if (ToolLimits.tooLargeUi(this.lastVolume)) {
                 this.dirty = true;
@@ -1044,6 +1067,7 @@ public class GradientFillTool extends AddonTool {
         tag.putFloat("Dither", this.dither[0]);
         tag.putBoolean("OnlyExisting", this.onlyExisting);
         tag.putBoolean("FullBlocksOnly", this.fullBlocksOnly);
+        this.floorPattern.write(tag);
     }
 
     @Override
@@ -1061,6 +1085,7 @@ public class GradientFillTool extends AddonTool {
             this.blockWidgets.clear();
         }
         this.source[0] = Math.clamp(tag.getIntOr("Source", 0), 0, SOURCE_KEYS.length - 1);
+        this.floorPattern.read(tag);
         List<float[]> loadedColours = new ArrayList<>();
         for (String hexCode : tag.getStringOr("Colours", "").split(",")) {
             try {
