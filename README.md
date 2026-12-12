@@ -3,6 +3,7 @@
 Fabric client addon for [Axiom](https://axiom.moulberry.com) on Minecraft 1.21.11 (Axiom 6.1.3 to 6.2.x, built against 6.2.0).
 
 - Extra shapes in Axiom's Shape Tool, with optional smoothing using stairs, slabs and walls
+- Toy shapes for cartoon worlds in many colours (ring stacker, toy blocks, colourful stone stacks and piles, lollipop trees, spinning top, rocket, balloons, toy house, toy car, bead arch, castle tower)
 - The extra shapes also as brush shapes in every Axiom brush tool (rock, painter, smooth, blend, roughen, melt, weld, shatter, distort and more)
 - Philiox Modern GUI theme
 - Tools: tree generator, bridge, ship builder, ocean waves, ocean painter, weathering, ruins,

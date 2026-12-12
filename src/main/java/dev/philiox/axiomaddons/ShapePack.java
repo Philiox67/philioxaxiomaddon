@@ -41,7 +41,7 @@ final class ShapePack {
     /** Shapes added later, kept at the end so the indices of the older shapes stay the same. */
     static final List<PackShape> LATE_SHAPES = Stream.<PackShape>concat(Stream.of(new FunShapes.Rainbow()),
         Stream.of(RockShapes.stacked(), CandyShapes.all(), MusicShapes.all(), FoodShapes.all(), AutumnShapes.all(),
-            RockShapes.stackedMore())
+            RockShapes.stackedMore(), ToyShapes.all())
             .flatMap(List::stream)).toList();
 
     static final List<PackShape> SHAPES = Stream.of(OWN_SHAPES, FunShapes.all(), ThemedShapes.all(), SweetShapes.all(),
@@ -74,6 +74,9 @@ final class ShapePack {
         }
         if (group == AutumnShapes.class) {
             return "autumn";
+        }
+        if (group == ToyShapes.class) {
+            return "toys";
         }
         return "fun";
     }

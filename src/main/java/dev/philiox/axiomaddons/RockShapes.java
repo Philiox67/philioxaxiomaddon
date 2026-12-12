@@ -249,6 +249,16 @@ final class RockShapes {
      * the settings back, or null when the shape is no rock.
      */
     static Runnable colourfulOnce(PackShape shape, long seed) {
+        if (shape instanceof ToyShapes.Toy toy) {
+            boolean auto = toy.autoColours;
+            long old = toy.colourSeed;
+            toy.autoColours = true;
+            toy.colourSeed = seed == 0 ? 1 : seed;
+            return () -> {
+                toy.autoColours = auto;
+                toy.colourSeed = old;
+            };
+        }
         if (!(shape instanceof Rock rock)) {
             return null;
         }
@@ -266,7 +276,7 @@ final class RockShapes {
     }
 
     static boolean isRock(PackShape shape) {
-        return shape instanceof Rock;
+        return shape instanceof Rock || shape instanceof ToyShapes.Toy;
     }
 
     static boolean[] allColours() {
