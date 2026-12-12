@@ -59,7 +59,12 @@ public final class AddonIcons {
     public static final char CLIFF = BASE + 41;
     public static final char SPLAT = BASE + 42;
     public static final char TREE_BUILDER = BASE + 43;
-    private static final char LAST = TREE_BUILDER;
+    public static final char DUNES = BASE + 44;
+    public static final char OASIS = BASE + 45;
+    public static final char CACTUS = BASE + 46;
+    public static final char DESERT_ROCK = BASE + 47;
+    public static final char PYRAMID = BASE + 48;
+    private static final char LAST = PYRAMID;
 
     private static ImDrawList list;
     private static float originX;
@@ -131,6 +136,11 @@ public final class AddonIcons {
             case CLIFF -> cliff();
             case SPLAT -> splat();
             case TREE_BUILDER -> treeBuilder();
+            case DUNES -> dunes();
+            case OASIS -> oasis();
+            case CACTUS -> cactus();
+            case DESERT_ROCK -> desertRock();
+            case PYRAMID -> pyramid();
             default -> {
             }
         }
@@ -654,6 +664,53 @@ public final class AddonIcons {
         circleFilled(0.8f, 0.33f, 0.13f);
         circleFilled(0.52f, 0.18f, 0.15f);
         line(0.42f, 0.98f, 0.58f, 0.98f);
+    }
+
+    private static void dunes() {
+        // Two dunes with a gentle windward side and a steep slip face, sun above
+        quadFilled(0.0f, 0.95f, 0.38f, 0.45f, 0.5f, 0.95f, 0.0f, 0.95f);
+        quadFilled(0.35f, 0.95f, 0.78f, 0.6f, 0.9f, 0.95f, 0.35f, 0.95f);
+        polyline(0.0f, 0.95f, 1.0f, 0.95f);
+        circle(0.8f, 0.2f, 0.11f);
+    }
+
+    private static void oasis() {
+        // A palm leaning over a pond
+        polyline(0.3f, 0.78f, 0.36f, 0.5f, 0.48f, 0.25f);
+        polyline(0.48f, 0.25f, 0.2f, 0.2f, 0.08f, 0.32f);
+        polyline(0.48f, 0.25f, 0.78f, 0.14f, 0.92f, 0.28f);
+        polyline(0.48f, 0.25f, 0.42f, 0.04f);
+        polyline(0.48f, 0.25f, 0.7f, 0.42f);
+        quadFilled(0.1f, 0.85f, 0.9f, 0.85f, 0.78f, 0.98f, 0.22f, 0.98f);
+    }
+
+    private static void cactus() {
+        // A saguaro with two arms
+        line(0.5f, 0.98f, 0.5f, 0.1f);
+        polyline(0.5f, 0.62f, 0.25f, 0.62f, 0.25f, 0.32f);
+        polyline(0.5f, 0.5f, 0.75f, 0.5f, 0.75f, 0.24f);
+        line(0.3f, 0.98f, 0.7f, 0.98f);
+        circleFilled(0.5f, 0.08f, 0.06f);
+    }
+
+    private static void desertRock() {
+        // A natural rock arch with bands
+        quadFilled(0.05f, 0.98f, 0.12f, 0.3f, 0.32f, 0.3f, 0.32f, 0.98f);
+        quadFilled(0.68f, 0.98f, 0.68f, 0.3f, 0.88f, 0.3f, 0.95f, 0.98f);
+        quadFilled(0.12f, 0.3f, 0.3f, 0.1f, 0.7f, 0.1f, 0.88f, 0.3f);
+        list.addLine(x(0.07f), y(0.62f), x(0.32f), y(0.62f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+        list.addLine(x(0.68f), y(0.62f), x(0.93f), y(0.62f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+        list.addLine(x(0.2f), y(0.22f), x(0.8f), y(0.22f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke);
+    }
+
+    private static void pyramid() {
+        // A stepped pyramid with a stairway and the sun
+        rectFilled(0.05f, 0.82f, 0.95f, 0.98f);
+        rectFilled(0.18f, 0.64f, 0.82f, 0.82f);
+        rectFilled(0.31f, 0.46f, 0.69f, 0.64f);
+        rectFilled(0.42f, 0.3f, 0.58f, 0.46f);
+        list.addLine(x(0.5f), y(0.98f), x(0.5f), y(0.3f), ImGui.getColorU32(0, 0, 0, 0.45f), stroke * 2.2f);
+        circle(0.85f, 0.18f, 0.1f);
     }
 
     // ---- Drawing helpers ----

@@ -55,6 +55,11 @@ public final class AddonTools {
         ToolManager.addTool(new CliffTool());
         ToolManager.addTool(new SplatPainterTool());
         ToolManager.addTool(new TreeBuilderTool());
+        ToolManager.addTool(new DuneTool());
+        ToolManager.addTool(new OasisTool());
+        ToolManager.addTool(new DesertPlantTool());
+        ToolManager.addTool(new DesertRockTool());
+        ToolManager.addTool(new DesertRuinTool());
     }
 
 }
