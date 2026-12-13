@@ -476,8 +476,8 @@ public final class ExtraShapes {
     }
 
     /**
-     * Gives a rock shape the colourful palette with new colours for the next definition. Returns what puts its
-     * settings back, or null when the shape is no rock.
+     * Mixes new colours for the next definition of a rock with the colourful palette (or a toy with its own
+     * colours). Returns what puts its settings back, or null when the shape is not colourful right now.
      */
     public static @Nullable Runnable colourfulStones(int shape, long seed) {
         return packShape(shape) instanceof ShapePack.PackShape pack ? RockShapes.colourfulOnce(pack, seed) : null;

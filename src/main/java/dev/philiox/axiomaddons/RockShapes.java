@@ -245,34 +245,26 @@ final class RockShapes {
     }
 
     /**
-     * For one Shape Painter placement: turns on the colourful palette with freshly mixed colours. Returns what puts
-     * the settings back, or null when the shape is no rock.
+     * For one Shape Painter placement: mixes the colours of a colourful shape anew. Only rocks with the colourful
+     * palette and toys with their own colours on are touched, every other palette stays as chosen. Returns what puts
+     * the settings back, or null when nothing changed.
      */
     static Runnable colourfulOnce(PackShape shape, long seed) {
+        long fresh = seed == 0 ? 1 : seed;
         if (shape instanceof ToyShapes.Toy toy) {
-            boolean auto = toy.autoColours;
+            if (!toy.autoColours) {
+                return null;
+            }
             long old = toy.colourSeed;
-            toy.autoColours = true;
-            toy.colourSeed = seed == 0 ? 1 : seed;
-            return () -> {
-                toy.autoColours = auto;
-                toy.colourSeed = old;
-            };
+            toy.colourSeed = fresh;
+            return () -> toy.colourSeed = old;
         }
-        if (!(shape instanceof Rock rock)) {
+        if (!(shape instanceof Rock rock) || !rock.autoColours || rock.palette[0] != COLOURFUL) {
             return null;
         }
-        boolean auto = rock.autoColours;
-        int palette = rock.palette[0];
         long old = rock.colourSeed;
-        rock.autoColours = true;
-        rock.palette[0] = COLOURFUL;
-        rock.colourSeed = seed == 0 ? 1 : seed;
-        return () -> {
-            rock.autoColours = auto;
-            rock.palette[0] = palette;
-            rock.colourSeed = old;
-        };
+        rock.colourSeed = fresh;
+        return () -> rock.colourSeed = old;
     }
 
     static boolean isRock(PackShape shape) {

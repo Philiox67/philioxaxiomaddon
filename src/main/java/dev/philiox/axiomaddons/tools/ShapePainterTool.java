@@ -183,11 +183,13 @@ public class ShapePainterTool extends LiveEditTool {
         if (this.vary && this.varySettings && settings != null) {
             restore.addAll(this.randomize(settings));
         }
-        boolean stones = this.colourfulStones && ExtraShapes.isRock(shape);
-        if (stones) {
+        // Only colourful shapes get new colours, a chosen stone palette like granite stays as it is
+        boolean stones = false;
+        if (this.colourfulStones && ExtraShapes.isRock(shape)) {
             Runnable back = ExtraShapes.colourfulStones(shape, this.random.nextLong());
             if (back != null) {
                 restore.add(back);
+                stones = true;
             }
         }
         // The shape reads some settings while it is filled, so they are only put back once it is placed

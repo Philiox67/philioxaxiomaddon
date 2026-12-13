@@ -1824,7 +1824,7 @@
   "philioxaxiomaddons.painter.own_colours": "Eigene Farben der Shape nutzen",
   "philioxaxiomaddons.painter.block": "Block (ohne eigene Farben)",
   "philioxaxiomaddons.painter.colourful_stones": "Jeder Stein neue Farben",
-  "philioxaxiomaddons.painter.colourful_stones.hint": "Jede platzierte Steinform bekommt die bunte Palette mit neu gemischten Farben, so hat am Ende jeder Stein seine eigene Farbe. Material und erlaubte Farben wählst du oben, wenn du die Steinpalette auf Bunt stellst.",
+  "philioxaxiomaddons.painter.colourful_stones.hint": "Nur wenn oben die Steinpalette auf Bunt steht: jede platzierte Steinform bekommt neu gemischte Farben, so hat am Ende jeder Stein seine eigene Farbe. Mit Stein, Granit, Tiefenschiefer und den anderen Paletten bleiben die Steine wie gewählt.",
   "philioxaxiomaddons.painter.only_air": "Nur in Luft setzen",
   "philioxaxiomaddons.painter.variation": "Variation",
   "philioxaxiomaddons.painter.vary": "Jede Shape anders",
