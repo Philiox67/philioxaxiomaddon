@@ -64,7 +64,9 @@ public final class AddonIcons {
     public static final char CACTUS = BASE + 46;
     public static final char DESERT_ROCK = BASE + 47;
     public static final char PYRAMID = BASE + 48;
-    private static final char LAST = PYRAMID;
+    public static final char TERRA = BASE + 49;
+    public static final char MARKET = BASE + 50;
+    private static final char LAST = MARKET;
 
     private static ImDrawList list;
     private static float originX;
@@ -135,6 +137,23 @@ public final class AddonIcons {
             case STRATA -> strata();
             case CLIFF -> cliff();
             case SPLAT -> splat();
+            case MARKET -> {
+                rect(.15f,.44f,.85f,.9f);
+                line(.15f,.7f,.85f,.7f);
+                line(.05f,.44f,.23f,.12f);
+                line(.23f,.12f,.77f,.12f);
+                line(.77f,.12f,.95f,.44f);
+                line(.05f,.44f,.95f,.44f);
+                quadFilled(.42f,.12f,.58f,.12f,.65f,.44f,.35f,.44f);
+            }
+            case TERRA -> {
+                line(.05f,.85f,.28f,.32f);
+                line(.28f,.32f,.53f,.17f);
+                line(.53f,.17f,.94f,.85f);
+                line(.05f,.85f,.94f,.85f);
+                line(.16f,.6f,.68f,.42f);
+                line(.1f,.74f,.77f,.57f);
+            }
             case TREE_BUILDER -> treeBuilder();
             case DUNES -> dunes();
             case OASIS -> oasis();

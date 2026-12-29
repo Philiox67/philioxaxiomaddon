@@ -128,6 +128,11 @@ public abstract class PaintBrushTool extends LiveEditTool {
         }
     }
 
+    /** Volume brushes handle vertical strokes independently of the column reach map. */
+    protected boolean paintVolume(Canvas canvas, BlockPos centre, int radius) {
+        return false;
+    }
+
     private void paint(BlockPos centre) {
         Canvas canvas = this.canvas();
         if (canvas == null) {
@@ -135,6 +140,9 @@ public abstract class PaintBrushTool extends LiveEditTool {
         }
         this.brushY = centre.getY();
         int r = Math.max(1, this.radius[0]);
+        if (this.paintVolume(this.recording(canvas, null), centre, r)) {
+            return;
+        }
         boolean terrain = this.shapesTerrain();
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {

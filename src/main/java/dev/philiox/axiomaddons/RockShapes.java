@@ -349,8 +349,14 @@ final class RockShapes {
             if (ny < -0.85 + c.fine(nx, 0, nz, 1) * 0.05) {
                 return false;
             }
-            double distance = Math.sqrt(nx * nx + ny * ny + nz * nz);
-            double surface = 1 - c.rough * 0.45 + c.rough * 0.45 * (0.6 * c.large(nx, ny, nz, 0) + 0.4 * c.fine(nx, ny, nz, 0));
+            // Rounded core cut by oblique fracture planes, with a broader buried foot.
+            double x = nx + .13 * ny;
+            double y = ny + .09 * nz;
+            double distance = Math.sqrt(x * x + y * y + nz * nz) + .08 * ny;
+            distance = Math.max(distance, Math.abs(.83 * x + .56 * nz) + .12);
+            distance = Math.max(distance, .86 * y - .48 * x + .16);
+            distance = Math.max(distance, -.75 * nz + .66 * y + .09);
+            double surface = .98 + c.rough * (.18 * c.large(nx, ny, nz, 0) + .08 * c.fine(nx, ny, nz, 0));
             return distance <= surface;
         }
     }
@@ -369,6 +375,11 @@ final class RockShapes {
         boolean inside(Ctx c, double nx, double ny, double nz) {
             // Steep face towards +Z with vertical ribs, flat back
             double face = 0.25 + c.rough * (0.45 * c.large(nx, ny * 0.4, 0, 2) + 0.55 * c.vertical(nx, ny, 0, 2));
+            // Talus apron and offset ledges along gently dipping bedding planes.
+            double bed = ny + .16 * nx + .06 * c.large(nx, 0, nz, 21);
+            face += .48 * sq(Math.max(0, -ny)) - .13 * ny
+                + c.rough * .22 * c.large(nx * .4, Math.floor(bed * 4), 0, 22);
+            face -= .28 * sq(Math.abs(nx));
             if (nz > face) {
                 return false;
             }
@@ -398,9 +409,12 @@ final class RockShapes {
         boolean inside(Ctx c, double nx, double ny, double nz) {
             double h = (ny + 1) / 2;
             double x = nx - this.lean[0] * h * h;
-            double radius = (1 - 0.72 * h) * (1 + c.rough * 0.35 * c.vertical(nx, ny, nz, 5));
-            double top = 0.97 - c.rough * 0.12 * (1 + c.fine(nx, 0, nz, 6));
-            return ny <= top && Math.sqrt(x * x + nz * nz) <= radius;
+            double z = nz + .10 * Math.sin(h * 4) * h;
+            double radius = (.17 + .53 * (1 - h) + .29 * Math.pow(1 - h, 5))
+                * (1 + c.rough * (.28 * c.vertical(nx, ny, nz, 5) + .12 * c.large(0, ny * 2, 0, 7)));
+            double top = .9 - .48 * x + .24 * z + c.rough * .09 * c.fine(nx, 0, nz, 6);
+            double edge = Math.max(Math.abs(x + .37 * z), Math.abs(z - .32 * x));
+            return ny <= top && Math.max(edge, .9 * Math.sqrt(x * x + z * z)) <= radius;
         }
     }
 

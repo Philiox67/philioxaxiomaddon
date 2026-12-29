@@ -54,6 +54,8 @@ public final class AddonTools {
         ToolManager.addTool(new StrataTool());
         ToolManager.addTool(new CliffTool());
         ToolManager.addTool(new SplatPainterTool());
+        ToolManager.addTool(new TerraPainterTool());
+        ToolManager.addTool(new MarketTool());
         ToolManager.addTool(new TreeBuilderTool());
         ToolManager.addTool(new DuneTool());
         ToolManager.addTool(new OasisTool());
